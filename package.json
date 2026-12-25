@@ -1,0 +1,21 @@
+{
+  "name": "hanxie",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
+  },
+  "scripts": {
+    "dev": "pnpm --filter @hanxie/web dev",
+    "build": "pnpm --filter @hanxie/web build",
+    "preview": "pnpm --filter @hanxie/web preview",
+    "typecheck": "pnpm --filter @hanxie/web exec tsc -b",
+    "test": "pnpm --filter @hanxie/web test"
+  }
+}
