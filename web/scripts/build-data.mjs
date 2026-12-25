@@ -18,7 +18,7 @@ const HAN = /^\p{Script=Han}$/u;
 const SHARDS = 256;
 
 const lexicon = new Map();
-for (const line of read('words.txt')) {
+for (const line of [...read('words.txt'), ...read('words-more.txt')]) {
   const m = /^(\S+) (\S+) (.*?)(?: (\p{Script=Han}+))?$/u.exec(line);
   if (!m) throw new Error(`words.txt: cannot read "${line}"`);
   if (lexicon.has(m[1])) throw new Error(`words.txt: ${m[1]} is listed twice`);
@@ -29,30 +29,40 @@ for (const line of read('words.txt')) {
 const topics = [];
 const used = new Set();
 const seen = new Set();
-for (const line of read('sentences.txt')) {
+let topic;
+for (const line of read('sentences.txt')) addLine(line);
+// sentences-more.txt adds to the end of a topic, or opens a new one: "# New topic < Topic it goes before".
+for (const line of read('sentences-more.txt')) addLine(line);
+function addLine(line) {
   if (line.startsWith('#')) {
-    topics.push({ title: line.slice(1).trim(), sentences: [] });
-    continue;
+    const [title, before] = line.slice(1).split(' < ').map((t) => t.trim());
+    topic = topics.find((t) => t.title === title);
+    if (topic) return;
+    topic = { title, sentences: [] };
+    const at = before ? topics.findIndex((t) => t.title === before) : topics.length;
+    if (at < 0) throw new Error(`sentences: no topic "${before}" to put "${title}" before`);
+    topics.splice(at, 0, topic);
+    return;
   }
   const [zh, en] = line.split('|');
-  if (!en) throw new Error(`sentences.txt: no English in "${line}"`);
+  if (!en) throw new Error(`sentences: no English in "${line}"`);
   const words = [];
   let rest = zh;
   while (rest) {
     const m = /^(\p{Script=Han}+)(?:=([^\s/=]+))?(?:\/([^\s=，。！？]+))?(?:=(\p{Script=Han}+))?([，。！？]*)\s*/u.exec(rest);
-    if (!m) throw new Error(`sentences.txt: cannot read "${rest}" in "${line}"`);
+    if (!m) throw new Error(`sentences: cannot read "${rest}" in "${line}"`);
     rest = rest.slice(m[0].length);
     const entry = lexicon.get(m[1]);
-    if (!entry && !(m[2] && m[3])) throw new Error(`sentences.txt: no entry for ${m[1]} in "${line}"`);
+    if (!entry && !(m[2] && m[3])) throw new Error(`sentences: no entry for ${m[1]} in "${line}"`);
     const word = [m[1], m[2] ?? entry.py, (m[3] ?? entry.gloss).replace(/_/g, ' '), m[5] ?? '', m[4] ?? entry?.say ?? ''];
     while (word.length > 3 && word.at(-1) === '') word.pop();
     words.push(word);
     for (const c of m[1]) used.add(c);
   }
   const text = words.map((w) => w[0] + (w[3] ?? '')).join('');
-  if (seen.has(text)) throw new Error(`sentences.txt: "${text}" is listed twice`);
+  if (seen.has(text)) throw new Error(`sentences: "${text}" is listed twice`);
   seen.add(text);
-  topics.at(-1).sentences.push({ words, en });
+  topic.sentences.push({ words, en });
 }
 
 const strokesOf = (char) => {

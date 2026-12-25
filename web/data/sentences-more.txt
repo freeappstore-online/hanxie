@@ -1,0 +1,622 @@
+# Hello and goodbye
+您 好！|Hello! (polite)
+大家 好！|Hello, everyone!
+下午 好！|Good afternoon!
+还可以。|Not bad.
+我 也 很 好。|I'm well too.
+非常 感谢！|Thank you very much!
+不好意思。|Excuse me. / Sorry to bother you.
+没事。|It's nothing.
+一会儿 见！|See you in a while!
+下周 见！|See you next week!
+欢迎！|Welcome!
+我 先 走/leave 了。|I'm off now.
+慢走！|Take care! (to a guest who is leaving)
+保持 联系！|Keep in touch!
+# You and me
+我 姓 王。|My surname is Wang.
+您 贵姓？|May I ask your surname?
+我 来自 悉尼。|I come from Sydney.
+你们 是 学生 吗？|Are you all students?
+你 认识 他 吗？|Do you know him?
+我们 是 同学。|We're classmates.
+他 是 我 同事。|He's my colleague.
+我们 都 是 朋友。|We're all friends.
+你 结婚 了 吗？|Are you married?
+我 还 没 结婚。|I'm not married yet.
+我 在/in 上海 工作/work。|I work in Shanghai.
+我 住 在/on 三 楼。|I live on level three.
+你 在 这里 住 了 多久？|How long have you lived here?
+我 的 生日 是 五 月 八 号。|My birthday is the eighth of May.
+我 比 你 大/old 两 岁。|I'm two years older than you.
+他 是 一个 好 人。|He's a good person.
+# Want, like, have
+你 想 要 哪个？|Which one would you like?
+我 不 想 去。|I don't want to go.
+我 什么/anything 都 不 要。|I don't want anything.
+我 需要 帮助。|I need help.
+我 不 需要。|I don't need it.
+你 还/also 要 别的 吗？|Do you want anything else?
+我 有 很 多 朋友。|I have many friends.
+我 有 一只 猫。|I have a cat.
+你 有 兄弟 姐妹 吗？|Do you have any brothers or sisters?
+你 喜欢 哪个 颜色？|Which colour do you like?
+我 最 喜欢 蓝色。|I like blue best.
+我 更 喜欢 茶。|I prefer tea.
+我 想 在/at 家 休息。|I'd like to rest at home.
+我 想 学 做 中国 菜。|I'd like to learn to cook Chinese food.
+我 有 一个 好 主意。|I have a good idea.
+他 什么/everything 都 有。|He has everything.
+# Do you understand?
+你 说 什么？|What did you say?
+我 听懂 了。|I understood what you said.
+我 看不懂。|I can't understand this writing.
+我 不太 明白。|I don't quite understand.
+我 忘了。|I forgot.
+我 记得。|I remember.
+你 记得 我 吗？|Do you remember me?
+我 不 确定。|I'm not sure.
+这个/this 词 是 什么 意思？|What does this word mean?
+这个 用/in 中文 怎么 说？|How do you say this in Chinese?
+你 明白 我 的 意思 吗？|Do you know what I mean?
+请 大声 一点。|A bit louder, please.
+别 说 得 太 快。|Don't speak too fast.
+你 能 写 下来 吗？|Can you write it down?
+这个/this 字 我 不 认识。|I don't know this character.
+我 的 中文 不太 好。|My Chinese isn't very good.
+你 的 中文 很 好！|Your Chinese is very good!
+# Asking questions
+你 最近 怎么样？|How have you been lately?
+为什么？|Why?
+什么 时候？|When?
+你 在 哪里？|Where are you?
+这 是 你 的 吗？|Is this yours?
+有 人 吗？|Is anyone there?
+有 什么 事 吗？|Is there something you need?
+你 准备 好/ready 了 吗？|Are you ready?
+你 想/think 好/ready 了 吗？|Have you decided?
+这个 怎么 用？|How do you use this?
+哪里 可以 买 水？|Where can I buy water?
+你 怎么 知道？|How do you know?
+发生 了 什么？|What happened?
+谁 告诉 你 的/(past_detail)？|Who told you?
+有 什么 不同？|What's the difference?
+还/still 有 别的 问题 吗？|Are there any other questions?
+# Numbers and counting < Time and dates
+一=yī/one，二，三，四，五。|One, two, three, four, five.
+六，七，八，九，十。|Six, seven, eight, nine, ten.
+我 会 数=shǔ/count=数到 到/up_to 十。|I can count to ten.
+有 几 个 人？|How many people are there?
+一共 有 多少？|How many are there altogether?
+太 多 了。|That's too many.
+够 了。|That's enough.
+再/more 给 我 一个。|Give me one more.
+每 人 两 个。|Two each.
+还/still 差/be_short_of 一个。|We're still one short.
+一个 也/even 没有。|There isn't a single one.
+我 有 三 本 书。|I have three books.
+桌子 上 有/there_are 两 个 杯子。|There are two cups on the table.
+二 加 三 等于 五。|Two plus three is five.
+这里 有/there_are 一百=yìbǎi/a_hundred 个 人。|There are a hundred people here.
+你 是 第一 名/place_(in_a_ranking)。|You came first.
+我 的 房间 号码 是 三零二=sānlíng'èr/302。|My room number is 302.
+# Time and dates
+还 早。|It's still early.
+时间 不 早 了。|It's getting late.
+我 刚 到。|I've just arrived.
+来得及。|There's enough time.
+来不及 了。|There isn't enough time now.
+昨天 是 星期六。|Yesterday was Saturday.
+后天 我 有空。|I'm free the day after tomorrow.
+下/next 个 星期 我 很 忙。|I'm busy next week.
+上/last 个 月 我 去 了 上海。|I went to Shanghai last month.
+现在 两 点 一刻。|It's a quarter past two.
+现在 差/short_of 十 分/minutes 九 点。|It's ten to nine.
+我们 晚上 七 点 见。|See you at seven this evening.
+五 分钟 以后 见。|See you in five minutes.
+电影 几 点 开始？|What time does the film start?
+几 点 结束？|What time does it finish?
+商店 九 点 开门/open_(for_business)。|The shop opens at nine.
+周末 你 几 点 起床？|What time do you get up at the weekend?
+一个 星期 有 七 天/day。|There are seven days in a week.
+一年 有 十二 个 月。|There are twelve months in a year.
+他 两 天/day 前 就/already 走/leave 了。|He left two days ago.
+# Eating and drinking
+我们 吃 什么？|What shall we eat?
+有 什么 好吃 的/(things)？|What's good to eat here?
+你 要 喝 点/some 什么？|What would you like to drink?
+我 要 一瓶 水。|I'd like a bottle of water.
+我 想 喝 热水。|I'd like some hot water.
+再/another 来/bring 一个。|Another one, please.
+请 不要/don't 放 糖。|No sugar, please.
+不要/don't 加 冰。|No ice, please.
+你 能 吃 辣/spicy_food 吗？|Can you eat spicy food?
+我 吃 素。|I'm vegetarian.
+我 不 喝 酒。|I don't drink alcohol.
+味道 怎么样？|How does it taste?
+这个 很 甜。|This is very sweet.
+汤 太 咸 了。|The soup is too salty.
+你 早饭 吃 了 什么？|What did you have for breakfast?
+我 午饭 吃 面条。|I have noodles for lunch.
+晚饭 好/ready 了。|Dinner's ready.
+趁 热 吃。|Eat it while it's hot.
+请 慢用。|Enjoy your meal.
+我 会 用 筷子。|I can use chopsticks.
+请 给 我 一双 筷子。|Please give me a pair of chopsticks.
+我 喜欢 吃 水果。|I like eating fruit.
+牛奶 在 冰箱 里。|The milk is in the fridge.
+面包 很 新鲜。|The bread is very fresh.
+这 家/(for_shops) 饭馆 很 有名。|This restaurant is well known.
+可以 打包 吗？|Can I have this to take away?
+我 请/treat 你 吃饭。|I'll treat you to a meal.
+# Shopping and money
+就 要 这个。|I'll take this one.
+这个 太 大 了。|This is too big.
+我 想 买 鞋。|I'd like to buy shoes.
+在 哪里 付钱？|Where do I pay?
+打折 吗？|Is there a discount?
+可以 用 现金 吗？|Can I use cash?
+钱 不 够。|There isn't enough money.
+卖完 了。|It's sold out.
+太 贵 了，我 买不起。|It's too expensive. I can't afford it.
+可以 换 一件 吗？|Can I change it for another one?
+我 要 退货。|I want to return this.
+请 给 我 发票。|Please give me a receipt.
+我 穿/wear 中号。|I take a medium.
+鸡蛋 多少 钱 一斤？|How much is half a kilo of eggs?
+超市 几 点 关门？|What time does the supermarket close?
+我 常常 在 网上 买 东西。|I often shop online.
+包裹 到 了。|The parcel has arrived.
+# Clothes < Family
+我 穿/wear 什么 好/best？|What should I wear?
+我 去 换 衣服。|I'm going to get changed.
+请 脱 鞋。|Please take off your shoes.
+我 的 外套 呢/(where_is_it?)？|Where's my coat?
+外面 冷，戴上 帽子。|It's cold outside. Put your hat on.
+这 双/pair_of 鞋 很 舒服。|These shoes are comfortable.
+这 条/(for_trousers) 裤子 太 长 了。|These trousers are too long.
+这 件 有点 紧。|This one is a bit tight.
+衣服 湿 了。|The clothes are wet.
+衣服 干 了。|The clothes are dry.
+把 衣服 挂 起来。|Hang the clothes up.
+她 穿着 蓝色 的/(describes) 裙子。|She's wearing a blue skirt.
+袜子 有 一个 洞。|There's a hole in the sock.
+这个/this 颜色 很 适合 你。|This colour suits you.
+# Family
+你 家 有 几 口 人？|How many people are there in your family?
+孩子 几 岁 了？|How old is the child?
+我 女儿 五 岁。|My daughter is five.
+她 有 三 个 孩子。|She has three children.
+我 姐姐 是 护士。|My older sister is a nurse.
+弟弟 今年 上/go_to 大学。|My younger brother starts university this year.
+我 儿子 上/go_to 小学。|My son goes to primary school.
+我 父母 住 在 墨尔本。|My parents live in Melbourne.
+妈妈 叫/call 你 吃饭。|Mum is calling you to eat.
+爸爸 在/in 厨房 做饭。|Dad is cooking in the kitchen.
+爷爷 在 花园 里。|Grandpa is in the garden.
+宝宝 笑 了。|The baby smiled.
+他 长得 很 像 爸爸。|He looks a lot like his dad.
+我们 全家 一起 吃饭。|The whole family eats together.
+周末 我们 去 看/visit 爷爷 奶奶。|We visit Grandpa and Grandma at the weekend.
+听/listen_to 妈妈 的 话。|Do as your mum says.
+# With children < At home, every day
+你 真 棒！|You're great!
+来，抱抱！|Come here for a cuddle!
+看，飞机！|Look, a plane!
+轮到 你 了。|It's your turn.
+拉着 我 的 手。|Hold my hand.
+慢点 跑，别 摔倒。|Don't run so fast, or you'll fall.
+吃完 饭 再/then 玩。|You can play after you've eaten.
+把 玩具 收好。|Put your toys away.
+谁 想 吃 冰淇淋？|Who wants ice cream?
+你 今天 在 学校 开心 吗？|Did you have fun at school today?
+给/to 我 讲 一个 故事 吧/(please)。|Tell me a story, please.
+我们 一起 数=shǔ/count=数星星 星星 吧。|Let's count the stars together.
+你 长大 了/(when) 想 做 什么？|What do you want to do when you grow up?
+宝贝，晚安。|Good night, darling.
+# At home, every day
+我 到家 了。|I'm home.
+欢迎 你 来 我 家。|Welcome to my home.
+你 在 家 吗？|Are you at home?
+家里 没有 人。|There's nobody at home.
+起床 了/(time_to)！|Time to get up!
+该 睡觉 了。|It's time for bed.
+早点 睡！|Go to bed early!
+我 起 晚 了。|I got up late.
+我 要/going_to 洗澡。|I'm going to have a shower.
+我 刷牙 洗脸。|I brush my teeth and wash my face.
+请 打开 窗户。|Please open the window.
+手机 没/have_no 电 了。|My phone has run out of battery.
+我 要/need_to 充电。|I need to charge it.
+我 来/(let_me) 洗碗。|I'll wash the dishes.
+我 去 倒 垃圾。|I'm taking the rubbish out.
+我 在/(now) 打扫 房间。|I'm cleaning the room.
+东西 放/put 在 桌子 上。|Put the things on the table.
+你 的 包 在 椅子 上。|Your bag is on the chair.
+有 人 敲门。|Someone's knocking at the door.
+别 忘了 锁门。|Don't forget to lock the door.
+停电 了。|The power has gone out.
+沙发 很 舒服。|The sofa is comfortable.
+我 的 被子 很 暖和。|My quilt is warm.
+# Finding your way
+请问，去 车站 怎么 走/go？|Excuse me, how do I get to the station?
+出口 在 哪里？|Where's the exit?
+入口 在 那边。|The entrance is over there.
+跟 我 来。|Come with me.
+请 往 前/ahead 走。|Please walk forward.
+在 第一 个 路口 左转。|Turn left at the first junction.
+过 马路 就/then 到 了。|Cross the road and you're there.
+电梯 在 右边。|The lift is on the right.
+厕所 在/on 二 楼。|The toilet is on level two.
+走路 要/take 十 分钟。|It takes ten minutes on foot.
+这里 离 机场 多/how 远？|How far is it from here to the airport?
+请 给/let 我 看看 地图。|Please let me have a look at the map.
+图书馆 在 公园 后面。|The library is behind the park.
+我 在 你 后面。|I'm behind you.
+你 走错 了。|You've gone the wrong way.
+我 找不到 路。|I can't find the way.
+我们 到 了 吗？|Are we there yet?
+快/nearly 到 了。|We're nearly there.
+# Getting around
+我们 打车 吧。|Let's take a taxi.
+我 骑 自行车 上班。|I ride a bike to work.
+坐/take 公共汽车 很 便宜。|Taking the bus is cheap.
+我 想 买 去 北京 的/(describes) 票。|I'd like to buy a ticket to Beijing.
+往返 多少 钱？|How much is a return ticket?
+几 号/number 站台？|Which platform?
+下/next 一站 是 哪里？|What's the next stop?
+我 要/need_to 在 这里 下车。|I need to get off here.
+这个/this 座位 有 人 吗？|Is this seat taken?
+我 想要 靠窗 的/(describes) 座位。|I'd like a window seat.
+飞机 几 点 起飞？|What time does the plane take off?
+我们 十 点 出发。|We set off at ten.
+开车 要/take 多久？|How long does it take to drive?
+路上 堵车 了。|There's a traffic jam on the way.
+请 开/drive 慢 一点。|Please drive a bit slower.
+请 系好 安全带。|Please fasten your seat belt.
+我 错过 了 火车。|I missed the train.
+我 的 行李 不见 了。|My luggage is missing.
+# At the hotel < Weather and seasons
+还/still 有 房间 吗？|Do you have any rooms left?
+我 想要 一个 单人间。|I'd like a single room.
+一个 晚上/night 多少 钱？|How much is it per night?
+我 住/stay 两 个 晚上/night。|I'm staying for two nights.
+包括 早饭 吗？|Is breakfast included?
+这 是 房卡。|Here's the key card.
+无线网 的 密码 是 什么？|What's the Wi-Fi password?
+没有 热水。|There's no hot water.
+空调 坏 了。|The air conditioner is broken.
+请 打扫 一下/(a_bit) 房间。|Please clean the room.
+请 再/another 给 我 一条 毛巾。|Please give me another towel.
+请 七 点 叫/wake 我 起床。|Please wake me up at seven.
+我 要 退房。|I'd like to check out.
+行李 可以 放/leave 在 这里 吗？|Can I leave my luggage here?
+可以 帮 我 叫/call 车/taxi 吗？|Can you call a taxi for me?
+# Weather and seasons
+今天 多少 度？|What's the temperature today?
+今天 二十五=èrshíwǔ/twenty-five 度。|It's twenty-five degrees today.
+今天 比 昨天 冷。|Today is colder than yesterday.
+雨 下/fall 得 很 大/heavy。|It's raining hard.
+外面 在/(now) 下雪。|It's snowing outside.
+天 亮 了。|It's getting light.
+天空 很 蓝。|The sky is very blue.
+看，彩虹！|Look, a rainbow!
+秋天 很 凉快。|Autumn is nice and cool.
+这里 的 夏天 很 热。|Summer here is hot.
+太 冷 了，关 窗户 吧。|It's too cold. Let's close the window.
+今天 空气 很 好。|The air is good today.
+天气预报 说 明天 有/there_is 雨。|The forecast says there'll be rain tomorrow.
+月亮 又/both 大 又/and 圆。|The moon is big and round.
+树叶 红 了。|The leaves have turned red.
+# Health and help
+你 没事/be_fine 吧/(right?)？|Are you all right?
+我 生病 了。|I'm ill.
+我 发烧 了。|I have a fever.
+我 肚子 疼。|I have a stomach ache.
+我 牙 疼。|I have toothache.
+我 一直/keep 咳嗽。|I keep coughing.
+我 睡 得 不 好/well。|I didn't sleep well.
+你 看起来 很 累。|You look tired.
+你 应该 去 医院。|You should go to hospital.
+这个/this 药 一天 吃/take 三 次。|Take this medicine three times a day.
+我 好/better 多/much 了。|I'm much better.
+早日 康复！|Get well soon!
+多/more 吃 蔬菜。|Eat more vegetables.
+别 着急。|Don't worry, there's no rush.
+需要 我 帮忙 吗？|Do you need my help?
+谢谢 你 的 帮助。|Thank you for your help.
+小心 车！|Watch out for the car!
+我 的 钱包 丢 了。|I've lost my wallet.
+请 叫/call 救护车。|Please call an ambulance.
+快 报警！|Quick, call the police!
+着火 了！|Fire!
+# Out and about < Work and study
+商店 关门/be_closed 了。|The shop is closed.
+要/need_to 等 多久？|How long is the wait?
+门票 多少 钱？|How much is a ticket to get in?
+有 人 会 说 英语 吗？|Does anyone speak English?
+我 想 换钱。|I'd like to change some money.
+取款机 在 哪里？|Where's the cash machine?
+我 要 寄 一个 包裹。|I want to send a parcel.
+寄 到/to 澳大利亚 多少 钱？|How much is it to send to Australia?
+请 填 一下/(a_bit) 这 张 表/form。|Please fill in this form.
+我 想 预约。|I'd like to make an appointment.
+我 想 剪 头发。|I'd like a haircut.
+剪 短 一点。|Cut it a bit shorter.
+这里 可以 上网 吗？|Can I go online here?
+我 想 办 一张 卡。|I'd like to get a card.
+# Work and study
+我们 开始 吧。|Let's begin.
+请 打开 书。|Please open your books.
+请 跟/follow 我 读。|Please read after me.
+再 写 一遍。|Write it again.
+我 写错 了。|I wrote it wrong.
+我 要/need_to 练习 写字。|I need to practise writing.
+我 每天 写 十 个 句子。|I write ten sentences every day.
+这个/this 问题 很 简单。|This question is easy.
+今天 的 作业 很 多。|There's a lot of homework today.
+今天 不 上课。|There are no classes today.
+你 学 什么 专业？|What are you majoring in?
+我 在/at 大学 学习。|I study at university.
+考试 考 得 怎么样？|How did the exam go?
+我 通过 了 考试。|I passed the exam.
+休息 一下/(a_bit) 吧。|Let's take a break.
+今天 我 在/at 家 工作/work。|I'm working from home today.
+会议 几 点 开始？|What time does the meeting start?
+请 给/to 我 发 邮件。|Please send me an email.
+老板 不 在/be_in。|The boss isn't in.
+我 加班 到/until 九 点。|I worked late until nine.
+我 明天 请假。|I'm taking tomorrow off.
+我 想 换 工作。|I'd like to change jobs.
+# Phone calls and plans
+我 在/on 路上/the_way。|I'm on my way.
+我 去 接 你。|I'll come and pick you up.
+你 什么 时候 有空？|When are you free?
+星期五 可以 吗？|Is Friday OK?
+几 点 见面？|What time shall we meet?
+在/at 老地方 见。|See you at the usual place.
+到 了 告诉 我。|Tell me when you get there.
+你 到/get_to 哪里 了？|Where have you got to?
+再/more 等 五 分钟。|Wait five more minutes.
+我 可能 会/will 晚 到。|I may be late.
+请 等 一下，他 马上 来。|Please wait a moment. He'll be right here.
+我 听不见。|I can't hear you.
+信号 不 好。|The signal is bad.
+打错 了。|Wrong number.
+我 给/to 你 发 短信。|I'll send you a text.
+我 没有 别的 安排。|I have no other plans.
+说好 了！|It's a deal!
+改天 吧。|Another day, then.
+回头 再/then 说。|Let's talk about it later.
+# Saying what you think < Feelings
+我 觉得 很 好。|I think it's very good.
+你 说 呢/(and_you?)？|What do you say?
+我 同意。|I agree.
+我 不 同意。|I don't agree.
+你 同意 吗？|Do you agree?
+没错。|That's right.
+当然！|Of course!
+当然 可以。|Of course you can.
+都 可以。|Any of them is fine.
+也许 吧/(I_guess)。|Maybe.
+有 可能/possibility。|It's possible.
+不 可能/possible！|Impossible!
+好 主意！|Good idea!
+你 猜对 了。|You guessed right.
+看/depend_on 情况。|It depends.
+随便。|Whatever you like.
+无所谓。|I don't mind either way.
+听/listen_to 你 的。|We'll do what you say.
+我 没/have_no 意见。|I have no objection.
+我 不 这么 认为。|I don't think so.
+这 对/to 我 很 重要。|This is important to me.
+说 实话，我 不 喜欢。|To be honest, I don't like it.
+# Feelings
+真 有意思！|How interesting!
+太 好笑 了！|That's so funny!
+我 心情 很 好。|I'm in a good mood.
+我 很 难过。|I'm very sad.
+别 哭 了/(any_more)。|Don't cry.
+别 怕。|Don't be afraid.
+我 很 担心 你。|I'm worried about you.
+我 很 想/miss 家。|I'm homesick.
+我 很 感动。|I'm very touched.
+我 为 你 骄傲。|I'm proud of you.
+我 很 满意。|I'm very pleased with it.
+我 有点 失望。|I'm a little disappointed.
+真 没/not 想到！|I really didn't expect that!
+吓 我 一跳！|You made me jump!
+我 后悔 了。|I regret it.
+我 受不了 了。|I can't stand it any more.
+真 羡慕 你！|I really envy you!
+她 有点 害羞。|She's a little shy.
+# Describing things
+这个 不 一样。|This one is different.
+这 是 最 好 的/one。|This is the best one.
+这个 很 好用。|This is easy to use.
+这个/this 地方 真 美！|This place is so beautiful!
+房间 有点 小。|The room is a bit small.
+这里 太 吵 了。|It's too noisy here.
+这个/this 箱子 很 轻。|This suitcase is light.
+杯子 是 空 的/(describes)。|The cup is empty.
+我 的 车/car 是 黑色 的/one。|My car is black.
+新 的/one 比 旧 的/one 好。|The new one is better than the old one.
+街上 人 很 少。|There are very few people in the street.
+这 条/(for_long_things) 路 很 长。|This road is long.
+那 座 山 很 高/high。|That mountain is very high.
+这 张 桌子 是 木头 的/(made_of)。|This table is made of wood.
+跟/with 以前 一样。|It's the same as before.
+# Talking about people < Free time
+那个/that 女孩 是 谁？|Who's that girl?
+那个/that 男人 在/(now) 等 车。|That man is waiting for a bus.
+小孩 在/(now) 玩。|The children are playing.
+他 的 眼睛 很 大。|He has big eyes.
+她 的 声音 很 好听。|She has a lovely voice.
+他 又/both 高 又/and 瘦。|He's tall and thin.
+他 比 以前 胖 了。|He's heavier than before.
+他们 两 个 人 很 像。|The two of them are very alike.
+他 很 有 礼貌。|He's very polite.
+邻居 很 友好。|The neighbours are friendly.
+我 的 老师 很 有 耐心。|My teacher is very patient.
+她 工作/work 很 努力/hard。|She works very hard.
+她 很 会/be_good_at 做饭。|She's very good at cooking.
+她 总是 很 早 到。|She always arrives early.
+他 从来 不 迟到。|He's never late.
+他 喜欢 帮助 别人。|He likes helping others.
+# Free time
+你 有 什么 爱好？|What are your hobbies?
+你 喜欢 看/read 什么 书？|What books do you like reading?
+你 想 看 什么 电影？|What film would you like to see?
+我们 去 散步 吧。|Let's go for a walk.
+我们 去 爬山 吧。|Let's go climbing in the hills.
+我们 去 逛街 吧。|Let's go round the shops.
+他 在/(now) 玩 游戏。|He's playing a game.
+我 喜欢 打/play 篮球。|I like playing basketball.
+谁 赢 了？|Who won?
+我们 输 了。|We lost.
+我 会 弹/play 吉他。|I can play the guitar.
+我 常常 去 健身房。|I often go to the gym.
+周末 我 去 钓鱼。|I go fishing at the weekend.
+我 喜欢 做/make 蛋糕。|I like making cakes.
+我 喜欢 一个人/alone 旅行。|I like travelling alone.
+我 每天 写 日记。|I write in my diary every day.
+你 去过 这个/this 博物馆 吗？|Have you been to this museum?
+这 本 书 我 看/read 了 两 遍。|I've read this book twice.
+她 会 说 三 种/kind_of 语言。|She can speak three languages.
+# Phones and computers < Already done
+有 无线网 吗？|Is there Wi-Fi?
+网/internet 很 慢。|The internet is slow.
+我 忘了 密码。|I've forgotten the password.
+充电器 在 哪里？|Where's the charger?
+请 扫 一下/(a_bit) 二维码。|Please scan the QR code.
+把 照片 发 给/to 我。|Send me the photos.
+你 收到 我 的 信息 了 吗？|Did you get my message?
+这个/this 软件 很 有用。|This app is useful.
+我 想 下载 这个。|I'd like to download this.
+视频 打不开。|The video won't open.
+屏幕 太 亮 了。|The screen is too bright.
+重启 一下/(a_bit) 手机。|Restart your phone.
+请 把 手机 静音。|Please put your phone on silent.
+别 一直/all_the_time 看 手机。|Don't look at your phone all the time.
+我 把 文件 删 了。|I've deleted the file.
+我 在/(now) 写 一个 程序。|I'm writing a program.
+# Animals and nature < Phones and computers
+你 养 宠物 吗？|Do you have any pets?
+小猫 真 可爱！|The kitten is so cute!
+狗 在/(now) 叫/bark。|The dog is barking.
+马 跑 得 比 狗 快。|Horses run faster than dogs.
+牛 吃 草。|Cows eat grass.
+草地 上 有/there_are 羊。|There are sheep on the grass.
+鱼 在 水 里 游。|Fish swim in the water.
+鸟 在 树 上 唱歌。|The birds are singing in the tree.
+大熊猫 吃 竹子。|Giant pandas eat bamboo.
+袋鼠 跳 得 很 高/high。|Kangaroos jump very high.
+花/flower 开/bloom 了。|The flowers have come out.
+花/flower 很 香。|The flowers smell lovely.
+山 上 有/there_are 很 多 树。|There are many trees on the mountain.
+海 很 大，也 很 蓝。|The sea is big and very blue.
+今晚 的 星星 很 亮。|The stars are bright tonight.
+下雪 了，我们 去 堆 雪人 吧！|It's snowing! Let's go and build a snowman!
+# Already done
+我 找到 了！|I've found it!
+我 听说 了。|I heard about it.
+我 刚 吃完。|I've just finished eating.
+我 看完/finish_reading 了。|I've finished reading it.
+票 买到 了 吗？|Did you manage to get the tickets?
+你 告诉 他 了 吗？|Have you told him?
+他 睡着 了。|He's fallen asleep.
+灯 还 开/on 着。|The light is still on.
+你 试 过=guo/(ever) 吗？|Have you ever tried it?
+我 没/not 吃 过=guo/(ever) 这个。|I've never eaten this.
+我 从来/ever 没/not 见 过=guo/(ever) 雪。|I've never seen snow.
+我 昨天 没/not 上班。|I didn't go to work yesterday.
+我 已经 说 了 两 次。|I've already said it twice.
+我 换 了 电话 号码。|I've changed my phone number.
+我 搬家 了。|I've moved house.
+他们 去年 结婚 了。|They got married last year.
+# Can, should, must
+让/let 我 看看。|Let me have a look.
+我 来/(let_me) 帮 你。|Let me help you.
+请 让 一下/(a_bit)。|Excuse me, please let me through.
+请 排队。|Please queue.
+请 不要/don't 拍照。|Please don't take photos.
+请 在/at 这里 签名。|Please sign here.
+你 可以 走/leave 了。|You can go now.
+这里 可以 停车/park 吗？|Can I park here?
+我 可以 用/use 一下/(a_bit) 洗手间 吗？|May I use the toilet?
+可以 借 我 一支 笔 吗？|Can you lend me a pen?
+你 能 快 一点 吗？|Can you be a bit quicker?
+别 迟到。|Don't be late.
+你 一定 要/must 来。|You really must come.
+不一定。|Not necessarily.
+我 必须 早 起。|I have to get up early.
+你 需要 带 护照。|You need to bring your passport.
+你 不 应该 这样 做。|You shouldn't do it like this.
+不要/don't 告诉 别人。|Don't tell anyone else.
+# Plans and dreams < Joining ideas
+我 准备 好/ready 了。|I'm ready.
+我 决定 了。|I've decided.
+我 还 没 决定。|I haven't decided yet.
+我们 的 计划 是 什么？|What's our plan?
+再 试 一次。|Try once more.
+不要/don't 放弃。|Don't give up.
+我 会/will 努力 的/(for_sure)。|I'll do my best.
+我 要/going_to 学好 中文。|I'm going to learn Chinese well.
+你 以后/in_future 想 做 什么？|What do you want to do in the future?
+我 想 当 医生。|I want to be a doctor.
+我 打算 明年 去 中国。|I plan to go to China next year.
+明年 我 要/going_to 买 房子。|I'm going to buy a house next year.
+我 想 开/open 一家 咖啡馆。|I want to open a café.
+机会 来 了。|Here's our chance.
+总有一天 我 会/will 去 的/(for_sure)。|I'll go there one day.
+我 的 梦想 是 环游 世界。|My dream is to travel round the world.
+我 相信 明天 会/will 更 好。|I believe tomorrow will be better.
+# Joining ideas
+不 是 我，是 他。|It wasn't me, it was him.
+我 要 茶，不 要 咖啡。|I want tea, not coffee.
+你 去，我 就/then 去。|If you go, I'll go.
+我 不 知道 怎么 说。|I don't know how to say it.
+我 想 知道 他 在 哪里。|I'd like to know where he is.
+他 说 他 不 来 了/(any_more)。|He says he isn't coming any more.
+我 希望 明天 天气 好。|I hope the weather is good tomorrow.
+要是 你 累 了，就/then 休息 吧。|If you're tired, have a rest.
+吃饭 以前 要/must 洗手。|Wash your hands before you eat.
+下班 以后 我 去 跑步。|I go running after work.
+这个/this 菜 不但 便宜，而且 好吃。|This dish is not only cheap but also delicious.
+这 是 我 昨天 买 的/(which) 书。|This is the book I bought yesterday.
+我 一直/all_along 想 学 中文。|I've always wanted to learn Chinese.
+除了 他，大家 都 来 了。|Everyone came except him.
+我 每次 看 这个/this 电影 都 会/will 哭。|I cry every time I watch this film.
+我 来 中国 是 为了 学习。|I came to China to study.
+只要 努力，就/then 会/will 成功/succeed。|As long as you work hard, you'll succeed.
+不管 怎么样/what_happens，我 都 支持 你。|Whatever happens, I'll support you.
+# Festivals and good wishes
+今天 是 我 的 生日。|Today is my birthday.
+许/make_(a_wish) 个 愿 吧！|Make a wish!
+祝 你 成功！|I wish you success!
+祝 你们 幸福！|I wish you both every happiness!
+旅途 愉快！|Enjoy your journey!
+节日 快乐！|Happy holidays!
+万事如意！|May everything go as you wish!
+年年有余！|May you have plenty every year! (New Year greeting)
+过年 你 回家 吗？|Are you going home for New Year?
+我们 一起 包/wrap 饺子。|We make dumplings together.
+奶奶 给 我 一个 红包。|Grandma gives me a red envelope.
+我们 去 看 烟花 吧。|Let's go and watch the fireworks.
+中秋节 快乐！|Happy Mid-Autumn Festival!
+端午节 我们 吃 粽子。|We eat rice dumplings at the Dragon Boat Festival.
+# Famous sayings
+时间 就/exactly 是 金钱。|Time is money.
+一分钱 一分货。|You get what you pay for.
+一举两得。|Two birds with one stone.
+少/less 说，多/more 做。|Talk less, do more.
+今天 的 事/things_to_do 今天 做。|Do today's work today.
+早 睡 早 起 身体 好。|Early to bed and early to rise keeps you healthy.
+水滴石穿。|Dripping water wears through stone.
+有志者，事竟成。|Where there's a will, there's a way.
+温故知新。|Go over the old to learn the new. (Confucius)
+欲速则不达。|More haste, less speed. (Confucius)
+己所不欲，勿施于人。|Don't do to others what you wouldn't want done to you. (Confucius)
+家 和/harmonious 万事 兴。|When a family gets along, everything goes well.
+笑 一=yí/(a_bit)=一笑 笑，十 年/years 少=shào/young=年少。|A good laugh makes you ten years younger.
+知己 知彼，百战 百胜。|Know yourself and your enemy, and you'll win every battle.
