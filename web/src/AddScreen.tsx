@@ -3,7 +3,7 @@ import { Modal, Spinner, useToast } from '@freeappstore/sdk/ui';
 import { Button } from './Button';
 import { type Dict, loadDict, loadStrokes } from './lib/data';
 import { firstTone, withToneChanges } from './lib/pinyin';
-import { update } from './lib/progress';
+import { forgetSentence, update } from './lib/progress';
 import { MAX_SENTENCE, analyse, explain, readingsOf, splitSentences } from './lib/segment';
 import { speak } from './lib/speech';
 import { type Sentence, type Word, isHan, sentenceText } from './lib/types';
@@ -69,6 +69,8 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
       ...(d.missing.length ? { skip: d.missing } : {}),
     }));
     update((s) => ({
+      // A changed sentence has not been written yet.
+      ...(editing && sentenceText(made[0]) !== sentenceText(editing) ? forgetSentence(s, editing.id) : {}),
       own: editing ? s.own.flatMap((x) => (x.id === editing.id ? made : [x])) : [...s.own, ...made],
       // An edited sentence starts again from its first character.
       current: editing && s.current?.id === editing.id ? null : s.current,

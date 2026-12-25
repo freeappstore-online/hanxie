@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import strokes from '../generated/strokes.json';
 import type { Dict } from './data';
 import { KNOWN, LIBRARY, TOPICS } from './library';
 import { markSyllable, plainPinyin, withToneChanges, wordPinyin } from './pinyin';
-import { type Store, finishChar, finishSentence, outlineStrength, pickNext, readStore } from './progress';
+import { type Store, finishChar, finishSentence, forgetSentence, history, openSentence, outlineStrength, pickNext, readStore, skipSentence, suggestAgain } from './progress';
 import { analyse, explain, splitSentences } from './segment';
 import { isHan, sentenceText, stepsOf } from './types';
 
@@ -89,26 +89,75 @@ describe('progress', () => {
     s = { ...s, ...finishChar(s, '好', 1) };
     expect(outlineStrength(s.chars['好'], 3)).toBeGreaterThan(0);
   });
-  it('goes through the library in order and brings sentences back', () => {
-    let s: Store = empty();
-    let id = pickNext(s, null, 0).id;
-    expect(id).toBe(LIBRARY[0].id);
-    const order = [id];
-    let now = 0;
-    for (let i = 0; i < 12; i++) {
-      s = { ...s, ...finishSentence(s, id, 0, now) };
-      now += 5 * 60_000;
-      const next = pickNext(s, id, now).id;
-      expect(next).not.toBe(id);
-      id = next;
-      order.push(id);
+  const run = (s: Store, ...changes: ((s: Store) => Partial<Store>)[]) => changes.reduce((at, change) => ({ ...at, ...change(at) }), s);
+  const write = (id: string, now = 0) => (s: Store) => finishSentence(run(s, (x) => openSentence(x, id)), id, now);
+  const L = LIBRARY.map((x) => x.id);
+
+  it('suggests every sentence once, in order, and then nothing', () => {
+    let s = empty();
+    const order: string[] = [];
+    for (let next = pickNext(s, null); next; next = pickNext(s, next.id)) {
+      order.push(next.id);
+      s = run(s, (x) => openSentence(x, next!.id), write(next.id, order.length));
     }
-    expect(order[1]).toBe(LIBRARY[1].id);
-    expect(new Set(order).size).toBeLessThan(order.length); // reviews
-    expect(new Set(order).size).toBeGreaterThan(5); // and new ones
+    expect(order).toEqual(L);
+    expect(history(s).map((x) => x.id)).toEqual([...L].reverse());
+  });
+  it('brings back only what is marked, once', () => {
+    let s = run(empty(), write(L[0], 1), write(L[1], 2), write(L[2], 3));
+    expect(pickNext(s, L[2])!.id).toBe(L[3]);
+    s = run(s, (x) => suggestAgain(x, [L[1]], true));
+    expect(pickNext(s, L[2])!.id).toBe(L[1]);
+    expect(pickNext(run(s, (x) => suggestAgain(x, [L[1]], false)), L[2])!.id).toBe(L[3]);
+    const open = run(s, (x) => suggestAgain(x, [L[1]], false), (x) => openSentence(x, L[3]), (x) => suggestAgain(x, [L[0]], true));
+    expect(open.current).toBeNull();
+    expect(pickNext(open, null)!.id).toBe(L[0]);
+    expect(pickNext(run(open, write(L[0])), L[0])!.id).toBe(L[3]);
+    expect(run(open, (x) => openSentence(x, L[0]), (x) => suggestAgain(x, [L[0]], false)).current).toBeNull();
+    s = run(s, write(L[1], 4));
+    expect(pickNext(s, L[1])!.id).toBe(L[3]);
+    expect(s.sentences[L[1]]).toEqual({ n: 2, last: 4 });
+    expect(history(s)[0].id).toBe(L[1]);
+  });
+  it('keeps a skipped sentence out of the history and offers it last', () => {
+    const s = run(empty(), (x) => openSentence(x, L[0]), (x) => skipSentence(x, L[0], 1));
+    expect(history(s)).toEqual([]);
+    expect(pickNext(s, L[0])!.id).toBe(L[1]);
+    const rest = run(s, ...L.slice(1).map((id) => write(id)));
+    expect(pickNext(rest, L.at(-1)!)!.id).toBe(L[0]);
+    expect(pickNext(rest, L[0])!.id).toBe(L[0]);
+  });
+  it('offers new sentences of your own first, and a changed one again', () => {
+    const own = { ...LIBRARY[5], id: 'own:1', own: true };
+    let s: Store = { ...run(empty(), write(L[0]), write(L[1])), own: [own] };
+    expect(pickNext(s, L[1])!.id).toBe('own:1');
+    s = run(s, write('own:1'));
+    expect(pickNext(s, 'own:1')!.id).toBe(L[2]);
+    expect(pickNext(run(s, (x) => forgetSentence(x, 'own:1')), null)!.id).toBe('own:1');
   });
   it('continues after the sentence that was picked', () => {
-    expect(pickNext(empty(), LIBRARY[100].id).id).toBe(LIBRARY[101].id);
+    expect(pickNext(run(empty(), (s) => openSentence(s, L[100])), L[100])!.id).toBe(L[101]);
+  });
+  it('moves what the first version kept into the history', () => {
+    const s = readStore(JSON.stringify({ chars: { 你: 2 }, count: 4, own: [], sentences: { [L[0]]: { n: 2, level: 1, due: 90_000_000, at: 4 } }, current: { id: L[0], step: 1, slips: {} } }));
+    expect(s.sentences[L[0]]).toEqual({ n: 2, last: 3_600_000 });
+    expect(s.current).toBeNull();
+    expect(pickNext(s, null)!.id).toBe(L[1]);
+  });
+  it('keeps the place in a sentence that is not finished', () => {
+    const open = run(empty(), (s) => openSentence(s, L[3]));
+    expect(readStore(JSON.stringify(open)).current!.id).toBe(L[3]);
+    const again = run(open, write(L[3]), (s) => openSentence(s, L[3]));
+    expect(readStore(JSON.stringify(again)).current).toBeNull();
+    expect(readStore(JSON.stringify({ ...again, current: { id: L[3], step: 1, slips: {} } })).current!.step).toBe(1);
+  });
+  it('reads the kept progress when the app starts', async () => {
+    const kept = JSON.stringify(run(empty(), write(L[0], 1), (s) => openSentence(s, L[1])));
+    vi.stubGlobal('localStorage', { getItem: () => kept, setItem: () => undefined });
+    vi.resetModules();
+    const { getStore } = await import('./progress');
+    vi.unstubAllGlobals();
+    expect(getStore()).toMatchObject({ count: 1, sentences: { [L[0]]: { n: 1 } }, current: { id: L[1] } });
   });
   it('survives damaged storage', () => {
     for (const bad of ['', '{', 'null', '[]', '{"own":3,"current":{"id":1}}']) expect(readStore(bad)).toMatchObject({ count: 0, own: [], current: null });

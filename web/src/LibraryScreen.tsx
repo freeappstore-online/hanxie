@@ -1,23 +1,11 @@
-import { type ReactNode, useMemo, useState } from 'react';
-import { ConfirmDialog, SearchInput, useToast } from '@freeappstore/sdk/ui';
+import { useMemo, useState } from 'react';
+import { ConfirmDialog, SearchInput } from '@freeappstore/sdk/ui';
 import { Button } from './Button';
+import { IconButton, Row, matches, useHear } from './SentenceRow';
 import { Icon } from './icons';
 import { TOPICS } from './lib/library';
-import { plainPinyin } from './lib/pinyin';
-import { type Store, update, useStore } from './lib/progress';
-import { speak } from './lib/speech';
+import { forgetSentence, update, useStore } from './lib/progress';
 import { type Sentence, sentenceText } from './lib/types';
-import { useSpeechSettings } from './settings';
-
-const pinyinOf = (s: Sentence) => s.words.map((w) => (w.py || w.t) + w.after.replace(/[，、]/g, ',').replace(/。/g, '.').replace(/！/g, '!').replace(/？/g, '?')).join(' ');
-
-function matches(s: Sentence, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const plain = plainPinyin(q);
-  return s.en.toLowerCase().includes(q) || sentenceText(s).includes(q) || s.words.some((w) => w.gloss.toLowerCase() === q)
-    || (plain.length > 1 && plain === q.replace(/[^a-z]/g, '') && s.words.map((w) => plainPinyin(w.py)).join('').includes(plain));
-}
 
 export interface LibraryScreenProps {
   onWrite: (s: Sentence) => void;
@@ -27,8 +15,7 @@ export interface LibraryScreenProps {
 
 export function LibraryScreen({ onWrite, onAdd, onEdit }: LibraryScreenProps) {
   const store = useStore();
-  const toast = useToast();
-  const { rate, voice } = useSpeechSettings();
+  const hear = useHear();
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<Sentence | null>(null);
   const [open, setOpen] = useState<string | null>(() => {
@@ -37,9 +24,6 @@ export function LibraryScreen({ onWrite, onAdd, onEdit }: LibraryScreenProps) {
     return TOPICS.find((t) => t.sentences.some((s) => s.id === id))?.title ?? TOPICS[0].title;
   });
 
-  const hear = async (s: Sentence) => {
-    if ((await speak(sentenceText(s), { rate, voice })) === 'failed') toast.show('No Mandarin voice answered. Add a Chinese voice in your phone’s speech settings.', { variant: 'error' });
-  };
   const sections = useMemo(
     () => [{ key: 'own', title: 'My sentences', sentences: store.own }, ...TOPICS.map((t) => ({ key: t.title, ...t }))]
       .map((t) => ({ ...t, found: t.sentences.filter((s) => matches(s, query)) })),
@@ -73,7 +57,7 @@ export function LibraryScreen({ onWrite, onAdd, onEdit }: LibraryScreenProps) {
             {shown && (
               <ul className="m-0 list-none border-t border-line p-0">
                 {t.found.map((s) => (
-                  <Row key={s.id} s={s} store={store} onWrite={() => onWrite(s)} onHear={() => void hear(s)}>
+                  <Row key={s.id} s={s} written={!!store.sentences[s.id]} onWrite={() => onWrite(s)} onHear={() => void hear(s)}>
                     {s.own && (
                       <>
                         <IconButton name="edit" label={`Change ${sentenceText(s)}`} onClick={() => onEdit(s)} />
@@ -99,33 +83,10 @@ export function LibraryScreen({ onWrite, onAdd, onEdit }: LibraryScreenProps) {
         onCancel={() => setRemoving(null)}
         onConfirm={() => {
           const id = removing!.id;
-          update((s) => {
-            const { [id]: _gone, ...sentences } = s.sentences;
-            return { own: s.own.filter((x) => x.id !== id), sentences, current: s.current?.id === id ? null : s.current };
-          });
+          update((s) => ({ ...forgetSentence(s, id), own: s.own.filter((x) => x.id !== id) }));
           setRemoving(null);
         }}
       />
     </div>
   );
-}
-
-function Row({ s, store, onWrite, onHear, children }: { s: Sentence; store: Store; onWrite: () => void; onHear: () => void; children?: ReactNode }) {
-  const done = store.sentences[s.id];
-  return (
-    <li className="flex items-center border-b border-line last:border-b-0">
-      <button type="button" onClick={onWrite} aria-label={`Write: ${s.en || sentenceText(s)}`} className="flex min-h-14 min-w-0 flex-1 flex-col items-start border-0 bg-transparent py-2 pl-3 text-left text-ink">
-        <span className="font-hanzi text-xl leading-snug" lang="zh-CN">{sentenceText(s)}</span>
-        <span className="text-sm text-accent-deep">{pinyinOf(s)}</span>
-        {s.en && <span className="text-sm text-muted">{s.en}</span>}
-      </button>
-      {done && <span role="img" aria-label="Written" className="text-success"><Icon name="check" size={18} /></span>}
-      <IconButton name="hear" label={`Hear ${sentenceText(s)}`} onClick={onHear} />
-      {children}
-    </li>
-  );
-}
-
-function IconButton({ name, label, onClick }: { name: 'hear' | 'edit' | 'bin'; label: string; onClick: () => void }) {
-  return <button type="button" aria-label={label} onClick={onClick} className="flex h-11 w-11 shrink-0 items-center justify-center border-0 bg-transparent text-ink"><Icon name={name} size={20} /></button>;
 }

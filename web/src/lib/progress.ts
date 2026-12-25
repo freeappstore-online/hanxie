@@ -5,18 +5,21 @@ import type { Sentence } from './types';
 export interface SentenceProgress {
   /** Times written to the end. */
   n: number;
-  /** Step on the review ladder below. */
-  level: number;
-  /** When it comes back, in ms. */
-  due: number;
-  /** Value of `count` when it was last written. */
-  at: number;
+  /** When it was last written, in ms. */
+  last: number;
+  /** When "Suggest again" was pressed. Without it, a written sentence is never suggested. */
+  again?: number;
 }
 
 export interface Store {
   /** Clean writes in a row for each character. */
   chars: Record<string, number>;
+  /** The history: every sentence written to the end. */
   sentences: Record<string, SentenceProgress>;
+  /** When a sentence was skipped. It waits until the others have been suggested. */
+  skipped: Record<string, number>;
+  /** The library sentence that new ones go on from. */
+  place: string | null;
   /** Sentences finished so far. */
   count: number;
   own: Sentence[];
@@ -27,11 +30,24 @@ export interface Store {
 const KEY = 'hanxie:v1:store';
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
-const LADDER = [10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 90 * DAY];
-/** A sentence never comes back before this many others. */
-const GAP = 3;
 
-const empty = (): Store => ({ chars: {}, sentences: {}, count: 0, own: [], current: null });
+const empty = (): Store => ({ chars: {}, sentences: {}, skipped: {}, place: null, count: 0, own: [], current: null });
+
+/** The first version kept a review date instead of the day a sentence was written. */
+const REVIEW = [10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 90 * DAY];
+type Saved = Partial<SentenceProgress & { level: number; due: number }>;
+
+function readProgress(saved: Record<string, Saved>): Store['sentences'] {
+  return Object.fromEntries(Object.entries(saved).filter(([, p]) => p && typeof p === 'object').map(([id, p]) => {
+    const last = Number(p.last ?? (p.due ?? 0) - (REVIEW[p.level ?? 0] ?? 0)) || 0;
+    return [id, { n: Number(p.n) || 1, last, ...(p.again ? { again: Number(p.again) || 1 } : {}) }];
+  }));
+}
+
+/** Written, and not marked "Suggest again". */
+export function isWritten(s: Pick<Store, 'sentences'>, id: string): boolean {
+  return !!s.sentences[id] && !s.sentences[id].again;
+}
 
 export function readStore(text: string | null): Store {
   try {
@@ -39,8 +55,11 @@ export function readStore(text: string | null): Store {
     const obj = <T,>(x: T | undefined, fallback: T): T => (x && typeof x === 'object' && Array.isArray(x) === Array.isArray(fallback) ? x : fallback);
     if (!v || typeof v !== 'object') return empty();
     const own = obj(v.own, []).filter((s) => s && typeof s.id === 'string' && Array.isArray(s.words) && s.words.length > 0);
-    const current = v.current && typeof v.current.id === 'string' && Number.isInteger(v.current.step) ? { ...v.current, slips: obj(v.current.slips, {}) } : null;
-    return { chars: obj(v.chars, {}), sentences: obj(v.sentences, {}), count: Number(v.count) || 0, own, current };
+    const sentences = readProgress(obj(v.sentences, {}));
+    let current = v.current && typeof v.current.id === 'string' && Number.isInteger(v.current.step) ? { ...v.current, slips: obj(v.current.slips, {}) } : null;
+    // A written sentence that was only opened, or that the first version brought back, is not offered again.
+    if (current && isWritten({ sentences }, current.id) && (current.step === 0 || !v.skipped)) current = null;
+    return { chars: obj(v.chars, {}), sentences, skipped: obj(v.skipped, {}), place: typeof v.place === 'string' ? v.place : null, count: Number(v.count) || 0, own, current };
   } catch {
     return empty();
   }
@@ -77,29 +96,56 @@ export const useStore = () => useSyncExternalStore(subscribe, getStore);
 
 export const findSentence = (id: string, s: Store = store) => s.own.find((x) => x.id === id) ?? LIBRARY.find((x) => x.id === id) ?? null;
 
-/** What to write next: a review that is due, or else the next unwritten sentence. */
-export function pickNext(s: Store, afterId: string | null, now = Date.now()): Sentence {
-  const all = [...s.own, ...LIBRARY];
-  const others = all.filter((x) => x.id !== afterId);
-  const due = others
-    .filter((x) => { const p = s.sentences[x.id]; return p && p.due <= now && s.count - p.at >= GAP; })
-    .sort((a, b) => s.sentences[a.id].due - s.sentences[b.id].due);
-  // New sentences continue from where the last one stood in the list.
-  const from = all.findIndex((x) => x.id === afterId) + 1;
-  const fresh = [...all.slice(from), ...all.slice(0, from)].find((x) => !s.sentences[x.id] && x.id !== afterId);
-  // At least every third sentence is new while there are new ones.
-  if (due.length && !(fresh && s.count % 3 === 2)) return due[0];
-  if (fresh) return fresh;
-  return [...others].sort((a, b) => s.sentences[a.id].due - s.sentences[b.id].due)[0] ?? all[0];
+/**
+ * What to write next: sentences marked "Suggest again", then new ones of your own, then the library
+ * from where you are in it. Skipped sentences come last. Null once everything is written.
+ */
+export function pickNext(s: Store, afterId: string | null): Sentence | null {
+  const from = Math.max(0, LIBRARY.findIndex((x) => x.id === s.place));
+  const all = [...s.own, ...LIBRARY.slice(from), ...LIBRARY.slice(0, from)].filter((x) => !isWritten(s, x.id));
+  const again = (x: Sentence) => s.sentences[x.id]?.again ?? Infinity;
+  const order = (a: number, b: number) => (a === b ? 0 : a - b);
+  const [first, second] = all.sort((a, b) => order(s.skipped[a.id] ?? 0, s.skipped[b.id] ?? 0) || order(again(a), again(b)));
+  return (first?.id === afterId ? second : first) ?? first ?? null;
 }
 
-/** Records a finished sentence. `clean` is the share of characters written without a slip. */
-export function finishSentence(s: Store, id: string, clean: number, now = Date.now()): Partial<Store> {
-  const before = s.sentences[id];
-  const level = !before ? (clean >= 0.7 ? 1 : 0) : clean >= 0.7 ? Math.min(before.level + 1, LADDER.length - 1) : clean >= 0.4 ? before.level : 0;
-  const count = s.count + 1;
-  return { count, current: null, sentences: { ...s.sentences, [id]: { n: (before?.n ?? 0) + 1, level, due: now + LADDER[level], at: count } } };
+/** Opens a sentence on the Write screen. */
+export const openSentence = (s: Store, id: string): Partial<Store> => ({
+  current: { id, step: 0, slips: {} },
+  place: !s.sentences[id] && LIBRARY.some((x) => x.id === id) ? id : s.place,
+});
+
+const without = <T,>(all: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
+
+/** Records a finished sentence: it goes into the history. */
+export function finishSentence(s: Store, id: string, now = Date.now()): Partial<Store> {
+  return { count: s.count + 1, current: null, skipped: without(s.skipped, id), sentences: { ...s.sentences, [id]: { n: (s.sentences[id]?.n ?? 0) + 1, last: now } } };
 }
+
+export const skipSentence = (s: Store, id: string, now = Date.now()): Partial<Store> => (isWritten(s, id) ? {} : { skipped: { ...s.skipped, [id]: now } });
+
+/** Lets written sentences be suggested again, or takes that back. */
+export function suggestAgain(s: Store, ids: string[], on: boolean, now = Date.now()): Partial<Store> {
+  const sentences = { ...s.sentences };
+  let skipped = s.skipped;
+  ids.forEach((id, i) => {
+    if (!sentences[id]) return;
+    const { again: _was, ...p } = sentences[id];
+    sentences[id] = on ? { ...p, again: now + i } : p;
+    skipped = without(skipped, id);
+  });
+  // A sentence that is open but not started makes way for the marked one, or closes when its mark is taken back.
+  return { sentences, skipped, current: s.current?.step === 0 && (on || ids.includes(s.current.id)) ? null : s.current };
+}
+
+/** Forgets that a sentence was written, once it is deleted or its text has changed. */
+export const forgetSentence = (s: Store, id: string): Partial<Store> => ({
+  sentences: without(s.sentences, id), skipped: without(s.skipped, id), current: s.current?.id === id ? null : s.current,
+});
+
+/** The history, latest first. */
+export const history = (s: Store): Sentence[] =>
+  [...s.own, ...LIBRARY].filter((x) => s.sentences[x.id]).sort((a, b) => s.sentences[b.id].last - s.sentences[a.id].last);
 
 /** Records one written character: a clean write fades its outline, a slip brings it back a step. */
 export function finishChar(s: Store, char: string, slips: number): Partial<Store> {

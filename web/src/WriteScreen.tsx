@@ -4,7 +4,7 @@ import { Board, type BoardHandle } from './Board';
 import { SentenceStrip } from './SentenceStrip';
 import { Button } from './Button';
 import { Icon, type IconName } from './icons';
-import { finishChar, finishSentence, findSentence, getStore, outlineStrength, pickNext, update } from './lib/progress';
+import { finishChar, finishSentence, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
 import { type Recording, canRecord, cancelRecording, play, startRecording, stopPlayback, stopRecording } from './lib/recorder';
 import { speak, stopSpeaking } from './lib/speech';
 import { type Sentence, sentenceText, stepsOf } from './lib/types';
@@ -13,38 +13,51 @@ import { PRECISION, useSpeechSettings } from './settings';
 const NEXT_AFTER = 6;
 
 export function startSentence(id: string) {
-  update(() => ({ current: { id, step: 0, slips: {} } }));
+  update((s) => openSentence(s, id));
 }
 
-function currentSentence(): Sentence {
+function currentSentence(): Sentence | null {
   const s = getStore();
   const kept = s.current && findSentence(s.current.id, s);
   if (kept) return kept;
   const next = pickNext(s, null);
-  startSentence(next.id);
+  if (next) startSentence(next.id);
   return next;
 }
 
-export function WriteScreen() {
+export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd: () => void }) {
   const [turn, setTurn] = useState(() => ({ n: 0, sentence: currentSentence() }));
-  const go = useCallback((sentence: Sentence) => {
-    startSentence(sentence.id);
-    setTurn((t) => ({ n: t.n + 1, sentence }));
+  const { sentence } = turn;
+  const go = useCallback((next: Sentence | null) => {
+    if (next) startSentence(next.id);
+    setTurn((t) => ({ n: t.n + 1, sentence: next }));
   }, []);
+  const goOn = () => go(pickNext(getStore(), sentence?.id ?? null));
   return (
     <>
       <h1 className="sr-only">Write a sentence</h1>
-      <Practice
-        key={turn.n}
-        sentence={turn.sentence}
-        onNext={() => go(pickNext(getStore(), turn.sentence.id))}
-        onAgain={() => go(turn.sentence)}
-      />
+      {sentence ? (
+        <Practice
+          key={turn.n}
+          sentence={sentence}
+          onNext={goOn}
+          onSkip={() => { update((s) => skipSentence(s, sentence.id)); goOn(); }}
+          onAgain={() => go(sentence)}
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto p-4 text-center">
+          <p className="m-0 text-xl font-bold" role="status">You have written every sentence!</p>
+          <p className="m-0 max-w-sm text-base text-muted">Tap Suggest again on the ones you want back, or add new ones of your own.</p>
+          <Button look="main" className="min-w-52" onClick={onHistory}>Open History</Button>
+          <Button className="min-w-52" onClick={onAdd}>Add mine</Button>
+          <Button className="min-w-52" onClick={() => { update((s) => suggestAgain(s, history(s).map((x) => x.id).reverse(), true)); goOn(); }}>Suggest them all again</Button>
+        </div>
+      )}
     </>
   );
 }
 
-function Practice({ sentence, onNext, onAgain }: { sentence: Sentence; onNext: () => void; onAgain: () => void }) {
+function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: () => void }) {
   const steps = useMemo(() => stepsOf(sentence), [sentence]);
   const text = sentenceText(sentence);
   const [saved] = useState(() => { const c = getStore().current; return c?.id === sentence.id ? c : null; });
@@ -119,8 +132,7 @@ function Practice({ sentence, onNext, onAgain }: { sentence: Sentence; onNext: (
       setTimeout(() => { if (alive.current) setWritten(next); }, 420);
       return;
     }
-    const clean = steps.filter((_, i) => !all[i]).length / steps.length;
-    update((s) => finishSentence(s, sentence.id, clean));
+    update((s) => finishSentence(s, sentence.id));
     setTimeout(() => {
       if (!alive.current) return;
       setWritten(next);
@@ -197,7 +209,7 @@ function Practice({ sentence, onNext, onAgain }: { sentence: Sentence; onNext: (
           <Tool icon={recording ? 'stop' : 'mic'} label={recording ? 'Stop' : 'Record'} name={recording ? 'Stop recording' : 'Record yourself'} on={recording} onClick={() => void record()} />
           {!finished && <Tool icon="hint" label="Hint" name="Show the next stroke" onClick={() => board.current?.hint()} />}
           <Tool icon="redo" label="Redo" name="Write the sentence again" onClick={restart} />
-          {!finished && <Tool icon="skip" label="Skip" name="Skip this sentence" onClick={onNext} />}
+          {!finished && <Tool icon="skip" label="Skip" name="Skip this sentence" onClick={onSkip} />}
         </div>
       </div>
       {finished || !step ? (

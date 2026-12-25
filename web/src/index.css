@@ -168,3 +168,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html, body { height: 100lvh; }
 }
 }
+
+/* Four tabs need the full width of their names on a narrow phone. */
+@media (width < 640px) {
+  .fas-nav__link.fas-nav__link { padding-inline: 0; }
+}

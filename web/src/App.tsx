@@ -3,6 +3,7 @@ import { initApp } from '@freeappstore/sdk';
 import { type NavItem, Shell } from '@freeappstore/sdk/ui';
 import { About } from './About';
 import { AddScreen } from './AddScreen';
+import { HistoryScreen } from './HistoryScreen';
 import { LibraryScreen } from './LibraryScreen';
 import { WriteScreen, startSentence } from './WriteScreen';
 import { Icon } from './icons';
@@ -15,6 +16,7 @@ export const fas = initApp({ appId: 'hanxie' });
 const NAV: NavItem[] = [
   { label: 'Write', href: '/', title: 'Hanxie', icon: <Icon name="write" size={20} /> },
   { label: 'Sentences', href: '/sentences', title: 'Sentences · Hanxie', icon: <Icon name="list" size={20} /> },
+  { label: 'History', href: '/history', title: 'History · Hanxie', icon: <Icon name="history" size={20} /> },
   { label: 'Add mine', href: '/add', title: 'Add mine · Hanxie', icon: <Icon name="plus" size={20} /> },
 ];
 
@@ -41,10 +43,12 @@ export default function App() {
     <Shell app={fas} appName="Hanxie" nav={NAV} navPlacement="top" headerAppearance={false} onNavigate={open} settings={settings} about={<About />}>
       {path === '/sentences' ? (
         <LibraryScreen onWrite={write} onAdd={() => open('/add')} onEdit={(s) => { setEditing(s); navigate('/add'); }} />
+      ) : path === '/history' ? (
+        <HistoryScreen onWrite={write} onStart={() => open('/')} />
       ) : path === '/add' ? (
         <AddScreen key={editing?.id ?? 'new'} editing={editing} onDone={(s) => (s ? write(s) : open('/sentences'))} />
       ) : (
-        <WriteScreen />
+        <WriteScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
       )}
     </Shell>
   );
