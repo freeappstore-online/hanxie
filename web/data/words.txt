@@ -1,0 +1,448 @@
+你好 nǐhǎo hello
+谢谢 xièxie thanks
+再见 zàijiàn goodbye
+你 nǐ you
+好 hǎo good, well
+吗 ma (question)
+我 wǒ I, me
+很 hěn very
+不客气 búkèqi you're welcome
+对不起 duìbuqǐ sorry
+没关系 méiguānxi it doesn't matter
+早上 zǎoshang morning
+晚上 wǎnshang evening
+晚安 wǎn'ān good night
+明天 míngtiān tomorrow
+见 jiàn see
+请 qǐng please
+进 jìn come in
+坐 zuò sit
+好久不见 hǎojiǔ-bújiàn long time no see
+是 shì to be
+学生 xuésheng student
+不 bù not
+老师 lǎoshī teacher
+叫 jiào be called
+什么 shénme what
+名字 míngzi name
+李明 Lǐ_Míng Li Ming (a name)
+高兴 gāoxìng happy
+认识 rènshi know, meet
+他 tā he, him
+谁 shéi who
+她 tā she, her
+朋友 péngyou friend
+他们 tāmen they
+中国 Zhōngguó China
+人 rén person
+哪 nǎ which
+国 guó country
+澳大利亚 Àodàlìyà Australia
+住 zhù live
+在 zài at, in
+哪里 nǎli where
+北京 Běijīng Beijing
+多 duō many, much
+大 dà big
+今年 jīnnián this year
+三十 sānshí thirty
+岁 suì years old
+会 huì can, know how to
+说 shuō speak, say
+一点 yìdiǎn a little
+中文 Zhōngwén Chinese (language)
+要 yào want
+这个 zhège this one
+想 xiǎng would like to
+喝 hē drink
+水 shuǐ water
+喜欢 xǐhuan like
+爱 ài love
+菜 cài dish, food
+咖啡 kāfēi coffee
+有 yǒu have
+时间 shíjiān time
+没有 méiyǒu not have
+钱 qián money
+一个 yíge a, one
+问题 wèntí question
+睡觉 shuìjiào sleep
+也 yě also
+去 qù go
+都 dōu all
+知道 zhīdào know
+懂 dǒng understand
+听不懂 tīngbudǒng can't understand (by ear)
+明白 míngbai understand
+了 le (now, done)
+再 zài again
+一遍 yíbiàn one time
+慢 màn slow
+这 zhè this
+意思 yìsi meaning
+字 zì character
+怎么 zěnme how
+读 dú read aloud
+英语 Yīngyǔ English
+学 xué learn
+得 de (how) 的
+对 duì to, toward
+难 nán hard
+但是 dànshì but
+有意思 yǒuyìsi interesting
+那 nà that
+做 zuò do
+那里 nàli there
+找 zhǎo look for
+可以 kěyǐ can, may
+真的 zhēnde really
+怎么办 zěnmebàn what to do
+哪个 nǎge which one
+觉得 juéde think, feel
+怎么样 zěnmeyàng how is it
+的 de ('s)
+书 shū book
+为什么 wèishénme why
+来 lái come
+现在 xiànzài now
+几 jǐ how many, which
+点 diǎn o'clock
+八 bā eight
+三 sān three
+半 bàn half
+等 děng wait
+一下 yíxià a moment
+今天 jīntiān today
+星期 xīngqī week
+星期一 xīngqīyī Monday
+星期天 xīngqītiān Sunday
+月 yuè month
+号 hào date, number
+七 qī seven
+起床 qǐchuáng get up
+十一 shíyī eleven
+时候 shíhou time, when
+马上 mǎshàng right away
+昨天 zuótiān yesterday
+忙 máng busy
+小时 xiǎoshí hour
+过 guò cross, pass
+真 zhēn really
+快 kuài fast
+饿 è hungry
+渴 kě thirsty
+好吃 hǎochī delicious
+吃饭 chīfàn eat a meal
+吃 chī eat
+一杯 yìbēi a cup of
+一碗 yìwǎn a bowl of
+米饭 mǐfàn rice
+给 gěi give
+菜单 càidān menu
+肉 ròu meat
+辣 là spicy
+太 tài too
+吃饱 chībǎo eat one's fill
+服务员 fúwùyuán waiter
+买单 mǎidān pay the bill
+我们 wǒmen we, us
+饺子 jiǎozi dumplings
+吧 ba (let's)
+茶 chá tea
+还是 háishi or
+做饭 zuòfàn cook
+多少 duōshao how much
+贵 guì expensive
+便宜 piányi cheap
+两 liǎng two
+个 gè (measure word)
+只是 zhǐshì only, just
+看看 kànkan have a look
+试试 shìshi try
+别的 biéde other
+颜色 yánsè colour
+红色 hóngsè red
+件 jiàn (for clothes)
+衣服 yīfu clothes
+好看 hǎokàn nice-looking
+买 mǎi buy
+一斤 yìjīn half a kilo of
+苹果 píngguǒ apple
+一共 yígòng altogether
+五十 wǔshí fifty
+块 kuài yuan
+刷卡 shuākǎ pay by card
+用 yòng use, with
+手机 shǒujī mobile phone
+付钱 fùqián pay
+袋子 dàizi bag
+妈妈 māma mum
+爸爸 bàba dad
+医生 yīshēng doctor
+孩子 háizi child
+儿子 érzi son
+和 hé and
+女儿 nǚ'ér daughter
+妹妹 mèimei younger sister
+家 jiā home, family
+四 sì four
+口 kǒu (for family members)
+哥哥 gēge older brother
+比 bǐ compared with
+高 gāo tall
+妻子 qīzi wife
+丈夫 zhàngfu husband
+奶奶 nǎinai grandma
+身体 shēntǐ health, body
+打电话 dǎ_diànhuà make a phone call
+一家人 yìjiārén one family
+回家 huíjiā go home
+开 kāi open
+门 mén door
+关 guān turn off, close
+灯 dēng light
+每天 měitiān every day
+看 kàn look, watch
+听 tīng listen
+音乐 yīnyuè music
+电视 diànshì TV
+洗手 xǐshǒu wash hands
+呢 ne (question)
+钥匙 yàoshi key
+桌子 zhuōzi table
+上 shàng on
+猫 māo cat
+床 chuáng bed
+下面 xiàmian under
+狗 gǒu dog
+外面 wàimian outside
+房间 fángjiān room
+干净 gānjìng clean
+洗 xǐ wash
+眼镜 yǎnjìng glasses
+洗手间 xǐshǒujiān toilet
+地铁站 dìtiězhàn subway station
+火车站 huǒchēzhàn train station
+远 yuǎn far
+一直 yìzhí straight
+走 zǒu walk, go
+往 wǎng toward
+左 zuǒ left
+拐 guǎi turn
+右 yòu right
+就 jiù just, right
+前面 qiánmian ahead
+离 lí from
+这里 zhèli here
+近 jìn near
+银行 yínháng bank
+超市 chāoshì supermarket
+旁边 pángbiān beside
+商店 shāngdiàn shop
+学校 xuéxiào school
+对面 duìmiàn opposite
+请问 qǐngwèn excuse me
+附近 fùjìn nearby
+医院 yīyuàn hospital
+迷路 mílù get lost
+能 néng can
+帮 bāng help
+门口 ménkǒu entrance
+机场 jīchǎng airport
+车 chē bus, car
+一张 yìzhāng one (flat thing)
+票 piào ticket
+火车 huǒchē train
+地铁 dìtiě subway
+上班 shàngbān go to work
+走路 zǒulù walk
+停车 tíngchē stop the car
+带 dài bring
+地方 dìfang place
+护照 hùzhào passport
+订 dìng book
+飞机 fēijī plane
+晚点 wǎndiǎn delayed
+旅行 lǚxíng travel
+去过 qùguo have been to
+上海 Shànghǎi Shanghai
+路上 lùshang on the way
+小心 xiǎoxīn take care
+热 rè hot
+冷 lěng cold
+下雨 xiàyǔ to rain
+天气 tiānqì weather
+风 fēng wind
+天 tiān sky
+黑 hēi dark
+太阳 tàiyáng sun
+出来 chūlai come out
+下雪 xiàxuě to snow
+别 bié don't
+忘了 wàngle forget
+伞 sǎn umbrella
+穿 chuān put on
+春天 chūntiān spring
+冬天 dōngtiān winter
+夏天 xiàtiān summer
+海边 hǎibiān seaside
+累 lèi tired
+舒服 shūfu comfortable
+头 tóu head
+疼 téng hurt
+感冒 gǎnmào catch a cold
+好好 hǎohǎo properly, well
+休息 xiūxi rest
+药 yào medicine
+花生 huāshēng peanut
+过敏 guòmǐn allergic
+担心 dānxīn worry
+救命 jiùmìng help! save me!
+下班 xiàbān finish work
+工作 gōngzuò work, job
+公司 gōngsī company
+开会 kāihuì have a meeting
+写 xiě write
+汉字 Hànzì Chinese character
+五 wǔ five
+作业 zuòyè homework
+做完 zuòwán finish doing
+考试 kǎoshì exam
+电脑 diànnǎo computer
+坏 huài broken, bad
+喂 wéi hello (on the phone) 围
+没问题 méi_wèntí no problem
+一起 yìqǐ together
+有空 yǒukòng free, have time
+见面 jiànmiàn meet
+周末 zhōumò weekend
+电话 diànhuà phone
+号码 hàomǎ number
+加 jiā add
+微信 Wēixìn WeChat
+听起来 tīngqǐlai sound, seem
+不错 búcuò not bad, good
+晚 wǎn late
+到 dào arrive
+下次 xiàcì next time
+见到 jiàndào see, meet
+开心 kāixīn happy
+加油 jiāyóu go for it!
+有点 yǒudiǎn a bit
+紧张 jǐnzhāng nervous
+生气 shēngqì angry
+哭 kū cry
+怕 pà be afraid of
+无聊 wúliáo bored, boring
+可惜 kěxī a pity
+相信 xiāngxìn believe
+漂亮 piàoliang pretty
+那个 nàge that one
+小 xiǎo small
+一样 yíyàng the same
+包 bāo bag
+重 zhòng heavy
+本 běn (for books)
+头发 tóufa hair
+长 cháng long
+聪明 cōngming clever
+跑 pǎo run
+城市 chéngshì city
+电影 diànyǐng film
+游泳 yóuyǒng swim
+开车 kāichē drive
+跳舞 tiàowǔ dance
+踢 tī kick, play
+足球 zúqiú football
+拍照 pāizhào take photos
+画画 huàhuà draw pictures
+常常 chángcháng often
+歌 gē song
+唱歌 chànggē sing (songs)
+唱 chàng sing
+爷爷 yéye grandpa
+下棋 xiàqí play chess
+公园 gōngyuán park
+跑步 pǎobù go running
+运动 yùndòng exercise
+已经 yǐjīng already
+还 hái still
+没 méi not (yet)
+雨 yǔ rain
+停 tíng stop
+看过 kànguo have seen
+新 xīn new
+一年 yìnián one year
+看见 kànjiàn see
+不用 búyòng no need to
+谢 xiè thank
+说话 shuōhuà talk
+安静 ānjìng quiet
+先 xiān first
+抽烟 chōuyān smoke
+应该 yīnggāi should
+必须 bìxū must
+问 wèn ask
+马路 mǎlù road
+拍 pāi take (a photo)
+照片 zhàopiàn photo
+可是 kěshì but
+因为 yīnwèi because
+所以 suǒyǐ so
+虽然 suīrán although
+然后 ránhòu then
+如果 rúguǒ if
+一边 yìbiān at the same time
+有用 yǒuyòng useful
+越来越 yuèláiyuè more and more
+越 yuè the more
+把 bǎ (marks the object)
+关上 guānshang close
+不但 búdàn not only
+而且 érqiě but also
+新年 Xīnnián New Year
+快乐 kuàilè happy
+圣诞 Shèngdàn Christmas
+祝 zhù wish
+生日 shēngrì birthday
+恭喜 gōngxǐ congratulations
+干杯 gānbēi bottoms up!
+好运 hǎoyùn good luck
+愉快 yúkuài pleasant
+健康 jiànkāng healthy
+发财 fācái get rich
+一路 yílù the whole way
+平安 píng'ān safe
+礼物 lǐwù present
+月饼 yuèbing mooncake
+春节 Chūnjié Spring Festival
+父母 fùmǔ parents
+慢慢 mànmàn slowly
+熟能生巧 shúnéngshēngqiǎo skill comes from practice
+入乡随俗 rùxiāng-suísú follow local customs
+活 huó live
+老 lǎo old
+万事 wànshì everything
+开头 kāitóu beginning
+学习 xuéxí study
+天天 tiāntiān every day
+向上 xiàngshàng upward
+百 bǎi hundred
+闻 wén hear
+不如 bùrú not as good as
+行 xíng go, walk
+必 bì surely
+师 shī teacher
+失败 shībài failure
+成功 chénggōng success
+之 zhī (like 的)
+母 mǔ mother
+千里 qiānlǐ a thousand miles
+始于 shǐyú begin with
+足下 zúxià under one's feet
+朋 péng friend
+自 zì from
+远方 yuǎnfāng far away
+亦 yì also
+乐 lè joy
+乎 hū (question)
