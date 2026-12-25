@@ -1,0 +1,39 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      cedict-json:
+        specifier: 1.3.20251213
+        version: 1.3.20251213
+      hanzi-writer:
+        specifier: 3.7.3
+        version: 3.7.3
+      hanzi-writer-data:
+        specifier: 2.0.1
+        version: 2.0.1
+
+packages:
+
+  cedict-json@1.3.20251213:
+    resolution: {integrity: sha512-RVmJrMNhbPjRSKoP68urEEAr06zKH/Cq/+ABVJ8dIq15rTzW5W25NANVy1RMjU/pwX/eZ+yQ02k5RkXRjj6qgg==}
+    engines: {node: '22'}
+
+  hanzi-writer-data@2.0.1:
+    resolution: {integrity: sha512-nbQwM+MaryGoq7pBMIZLCd3lFq03nXuJuwku1+6UbjL58uU+9OULVcMkoNvNuJSoIV7f1bbPRfD4D/LQa5S7qg==}
+
+  hanzi-writer@3.7.3:
+    resolution: {integrity: sha512-fdOFrb1cXWL/pV/oplJkcdziCvjJzhhf+qoIBm5IpVGxPBZEu4eLB6ZG5RJDbKXyNbNlyx8oIpa3XrcUBcSXpg==}
+
+snapshots:
+
+  cedict-json@1.3.20251213: {}
+
+  hanzi-writer-data@2.0.1: {}
+
+  hanzi-writer@3.7.3: {}

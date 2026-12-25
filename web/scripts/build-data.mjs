@@ -1,16 +1,17 @@
-// Turns data/*.txt and two open data packages into what the app loads:
+// Turns data/*.txt and the packages locked in data/packages into what the app loads:
 //   src/generated/library.json   the sentence library, every word with pinyin and meaning
 //   src/generated/strokes.json   strokes for the characters the library uses (offline from the start)
+//   src/generated/hanzi-writer.js  the drawing library, copied from the same locked packages
 //   public/data/v1/strokes/N.json  strokes for every other character, fetched for added sentences
 //   public/data/v1/dict/N.txt    a shortened CC-CEDICT by first character, used only to split and explain added sentences
 // The build stops when a library word has no entry or a character has no strokes.
 import { createRequire } from 'node:module';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(join(web, 'data', 'packages', 'package.json'));
 const strokesDir = dirname(require.resolve('hanzi-writer-data/package.json'));
 const read = (name) => readFileSync(join(web, 'data', name), 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
 const HAN = /^\p{Script=Han}$/u;
@@ -135,6 +136,8 @@ parts.forEach((lines, i) => writeFileSync(join(publicData, 'dict', `${i}.txt`), 
 
 // The licence texts that have to travel with the stroke data and Hanzi Writer.
 const writerDir = dirname(require.resolve('hanzi-writer/package.json'));
+copyFileSync(join(writerDir, 'dist', 'index.esm.js'), join(generated, 'hanzi-writer.js'));
+copyFileSync(join(writerDir, 'dist', 'types', 'index.esm.d.ts'), join(generated, 'hanzi-writer.d.ts'));
 writeFileSync(join(web, 'public', 'licences.txt'), [
   'Stroke data: Make Me a Hanzi and hanzi-writer-data. Copyright 1999 Arphic Technology Co., Ltd., copyright 2016 Shaunak Kishore. Arphic Public License, below.',
   'https://github.com/skishore/makemeahanzi  https://github.com/chanind/hanzi-writer-data',

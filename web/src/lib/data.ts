@@ -1,6 +1,6 @@
 // Data files that are too big to ship with the app. A file is kept on the
 // device once it has been fetched, so added sentences work offline afterwards.
-import type { CharacterJson } from 'hanzi-writer';
+import type { CharacterJson } from '../generated/hanzi-writer';
 
 const SHARDS = 256;
 const CACHE = 'hanxie-data-v1';

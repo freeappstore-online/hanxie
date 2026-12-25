@@ -1,4 +1,4 @@
-import HanziWriter from 'hanzi-writer';
+import HanziWriter from './generated/hanzi-writer';
 import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './Button';
 import { loadStrokes } from './lib/data';

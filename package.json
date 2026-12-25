@@ -15,7 +15,7 @@
     "dev": "pnpm --filter @hanxie/web dev",
     "build": "pnpm --filter @hanxie/web build",
     "preview": "pnpm --filter @hanxie/web preview",
-    "typecheck": "pnpm --filter @hanxie/web exec tsc -b",
+    "typecheck": "pnpm --filter @hanxie/web generate:data && pnpm --filter @hanxie/web exec tsc -b",
     "test": "pnpm --filter @hanxie/web test"
   }
 }
