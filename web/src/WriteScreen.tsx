@@ -50,8 +50,8 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
         <div className="absolute inset-0 flex flex-col items-center [justify-content:safe_center] gap-3 overflow-y-auto p-4 text-center">
           <p className="m-0 text-xl font-bold" role="status">You have done every sentence!</p>
           <p className="m-0 max-w-sm text-base text-muted">Tap Suggest again on the ones you want back, or add new ones of your own.</p>
-          <Button look="main" className="min-w-52" onClick={onHistory}>Open History</Button>
-          <Button className="min-w-52" onClick={onAdd}>Add mine</Button>
+          <Button look="main" className="min-w-52" onClick={onHistory}><Icon name="history" size={18} />Open History</Button>
+          <Button className="min-w-52" onClick={onAdd}><Icon name="plus" size={18} />Add mine</Button>
           <Button className="min-w-52" onClick={() => { update((s) => suggestAgain(s, history(s).map((x) => x.id).reverse(), true)); goOn(); }}>Suggest them all again</Button>
         </div>
       )}
@@ -241,15 +241,15 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
   const slipped = [...new Set(steps.filter((_, i) => slips[i]).map((s) => s.char))];
 
   return (
-    <div className="absolute inset-0 flex flex-col gap-2 px-3 pt-1 pb-3 short:flex-row-reverse short:gap-3" data-finished={finished}>
-      <div className="flex max-h-[62%] min-h-0 shrink-0 flex-col gap-1.5 short:max-h-none short:flex-1 short:justify-center">
+    <div className="absolute inset-0 flex touch-pinch-zoom flex-col gap-2 pt-1 sm:px-3 sm:pb-3 short:flex-row-reverse short:gap-3 short:px-3 short:pb-2" data-finished={finished}>
+      <div className="flex max-h-[55%] min-h-0 shrink-0 flex-col gap-1.5 px-3 sm:px-0 short:max-h-none short:px-0 short:flex-1 short:justify-center">
         <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} filled={filled} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showHanzi={hanzi !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} missed={mic === 'off' && !saidRight ? heard?.verdict?.missed : undefined} />
         <div className="flex min-h-[48px] shrink-0 items-center gap-2.5">
           <div className="flex shrink-0 gap-[8px]" role="toolbar" aria-label="Sentence">
             {!finished && <RoundButton icon="skip" name="Skip this sentence" onClick={onSkip} />}
             <RoundButton icon={mic === 'off' ? 'mic' : 'stop'} name={mic === 'off' ? 'Say the sentence to pass it' : 'Stop listening'} on={mic !== 'off'} onClick={sayIt} />
           </div>
-          <div className="max-h-[24vh] min-w-0 flex-1 overflow-y-auto">
+          <div className="max-h-[24vh] min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
             {sentence.en && <p data-en className={`m-0 text-base leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
             {(mic !== 'off' || heard || problem) && (
               <p role="status" data-said={saidRight} className={`m-0 text-sm leading-snug ${saidRight ? 'font-semibold text-accent-deep' : 'text-ink'}`}>
@@ -262,7 +262,7 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
         </div>
       </div>
       {finished || !step ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center [justify-content:safe_center] gap-3 overflow-y-auto text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center [justify-content:safe_center] gap-3 touch-pan-y overflow-y-auto overscroll-contain px-3 pb-3 text-center">
           <p className="m-0 text-xl font-bold" role="status">{allKnown && !saidRight ? 'You know every word here' : written < steps.length || allKnown ? 'Said right!' : slipped.length ? 'Written!' : 'Written without a slip!'}</p>
           {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="font-hanzi text-xl">{slipped.join(' ')}</span></p>}
           {!saidRight && mic === 'off' && <p className="m-0 text-base text-muted">{allKnown ? 'You have written them all before. Tap the microphone and say the sentence to pass it.' : 'Now tap the microphone and say the whole sentence.'}</p>}

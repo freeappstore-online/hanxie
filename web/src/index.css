@@ -154,22 +154,26 @@ h3 {
   font-family: var(--font-display);
 }
 html { overflow-wrap: anywhere; }
-/* No bottom inset: the Shell pads the bottom itself (its status bar, or the frame). */
-body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); box-sizing: border-box; }
 img, video, canvas { max-width: 100%; }
+}
 
-/* The page itself never scrolls or bounces, so a stroke cannot move it. Long screens scroll inside <main>. */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-#root { height: 100%; display: flex; flex-direction: column; }
-#root > div:first-child { flex: 1 1 auto; min-height: 0; overflow: hidden; position: relative; }
+/* The app frame is exactly what can be seen of the page and never moves; long screens scroll inside <main>.
+   It is pinned to the edges, because viewport units (100%, dvh, lvh) can be taller than what an iPhone
+   shows of an app opened from the home screen. No bottom inset here: the bottom bar covers it. */
+html { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  position: fixed; inset: 0; box-sizing: border-box; overflow: hidden; overscroll-behavior: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+#root { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+/* The Shell asks for at least the height of the screen, which pushed the bottom bar out of sight. */
+#root > div:first-child { flex: 1 1 0; min-height: 0; overflow: hidden; position: relative; }
+#root:has(> [data-bottom-bar]) > div:first-child { padding-bottom: 0; }
 #root .fas-main { position: relative; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
-@media (display-mode: standalone) {
-  /* An installed iPhone app reports 100% without the strip behind the home indicator. */
-  html, body { height: 100lvh; }
-}
-}
+/* A finger on the bars has nothing to drag. */
+#root header, #root footer { flex: none; touch-action: pinch-zoom; }
 
-/* Four tabs need the full width of their names on a narrow phone. */
-@media (width < 640px) {
-  .fas-nav__link.fas-nav__link { padding-inline: 0; }
-}
+/* The menu bar: 40px high, with 4px more to tap below it, in the empty edge of the screen underneath. */
+#root header { padding-block: 0; }
+#root header a { position: relative; height: 40px; }
+#root header a::after { content: ""; position: absolute; inset: 0 0 -4px; }

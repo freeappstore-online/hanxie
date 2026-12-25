@@ -5,6 +5,8 @@ import { About } from './About';
 import { AddScreen } from './AddScreen';
 import { HistoryScreen } from './HistoryScreen';
 import { LibraryScreen } from './LibraryScreen';
+import { BottomBar } from './BottomBar';
+import { TopNav } from './TopNav';
 import { WriteScreen, startSentence } from './WriteScreen';
 import { Icon } from './icons';
 import { unlockOnFirstTap } from './lib/speech';
@@ -14,10 +16,10 @@ import { useSettingDefinitions } from './settings';
 export const fas = initApp({ appId: 'hanxie' });
 
 const NAV: NavItem[] = [
-  { label: 'Write', href: '/', title: 'Hanxie', icon: <Icon name="write" size={20} /> },
-  { label: 'Sentences', href: '/sentences', title: 'Sentences · Hanxie', icon: <Icon name="list" size={20} /> },
-  { label: 'History', href: '/history', title: 'History · Hanxie', icon: <Icon name="history" size={20} /> },
-  { label: 'Add mine', href: '/add', title: 'Add mine · Hanxie', icon: <Icon name="plus" size={20} /> },
+  { label: 'Write', href: '/', title: 'Hanxie', icon: <Icon name="write" size={24} /> },
+  { label: 'Sentences', href: '/sentences', title: 'Sentences · Hanxie', icon: <Icon name="list" size={24} /> },
+  { label: 'History', href: '/history', title: 'History · Hanxie', icon: <Icon name="history" size={24} /> },
+  { label: 'Add mine', href: '/add', title: 'Add mine · Hanxie', icon: <Icon name="plus" size={24} /> },
 ];
 
 export default function App() {
@@ -40,16 +42,19 @@ export default function App() {
   const write = (s: Sentence) => { startSentence(s.id); open('/'); };
 
   return (
-    <Shell app={fas} appName="Hanxie" nav={NAV} navPlacement="top" headerAppearance={false} onNavigate={open} settings={settings} about={<About />}>
-      {path === '/sentences' ? (
-        <LibraryScreen onWrite={write} onAdd={() => open('/add')} onEdit={(s) => { setEditing(s); navigate('/add'); }} />
-      ) : path === '/history' ? (
-        <HistoryScreen onWrite={write} onStart={() => open('/')} />
-      ) : path === '/add' ? (
-        <AddScreen key={editing?.id ?? 'new'} editing={editing} onDone={(s) => (s ? write(s) : open('/sentences'))} />
-      ) : (
-        <WriteScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
-      )}
-    </Shell>
+    <>
+      <Shell app={fas} appName="Hanxie" nav={NAV} navPlacement="top" renderNav={(nav) => <TopNav {...nav} />} headerAppearance={false} onNavigate={open} settings={settings} about={<About />}>
+        {path === '/sentences' ? (
+          <LibraryScreen onWrite={write} onAdd={() => open('/add')} onEdit={(s) => { setEditing(s); navigate('/add'); }} />
+        ) : path === '/history' ? (
+          <HistoryScreen onWrite={write} onStart={() => open('/')} />
+        ) : path === '/add' ? (
+          <AddScreen key={editing?.id ?? 'new'} editing={editing} onDone={(s) => (s ? write(s) : open('/sentences'))} />
+        ) : (
+          <WriteScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
+        )}
+      </Shell>
+      <BottomBar />
+    </>
   );
 }

@@ -40,7 +40,7 @@ export function SentenceStrip({ sentence, steps, written, filled, showPinyin, sh
   }, [now?.word, sentence.id]);
 
   return (
-    <div ref={box} className="relative min-h-22 overflow-y-auto overscroll-contain">
+    <div ref={box} className="relative min-h-22 touch-pan-y overflow-y-auto overscroll-contain">
       <div className="flex min-h-full flex-wrap content-center justify-center gap-x-1 gap-y-1">
         {sentence.words.map((w, i) => {
           const chars = [...w.t];

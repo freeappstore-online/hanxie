@@ -23,6 +23,11 @@ const GUIDES: Record<string, { opacity: number; width: number }> = {
 };
 const LARGEST = 520;
 
+interface Size { width: number; height: number }
+const squareIn = ({ width, height }: Size) => Math.min(width, height, LARGEST);
+/** The character keeps its shape and a small margin inside the square, however tall the area is. */
+const fitted = (size: Size) => ({ ...size, padding: (Math.min(size.width, size.height) - squareIn(size)) / 2 + squareIn(size) * 0.07 });
+
 function themeColor(name: string, alpha = 1): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const hex = /^#([0-9a-f]{6})$/i.exec(value)?.[1];
@@ -36,7 +41,8 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
   const area = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLDivElement>(null);
   const writer = useRef<HanziWriter | null>(null);
-  const [size, setSize] = useState(0);
+  /** The whole area takes strokes; the character stands in the largest square in its middle. */
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const latest = useRef(size);
   latest.current = size;
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading');
@@ -50,7 +56,10 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
   // The board fills the free space, so the page never needs to scroll.
   useLayoutEffect(() => {
     const el = area.current!;
-    const fit = () => setSize(Math.max(120, Math.floor(Math.min(el.clientWidth, el.clientHeight, LARGEST))));
+    const fit = () => {
+      const [width, height] = [el.clientWidth, el.clientHeight].map((n) => Math.max(120, Math.floor(n)));
+      setSize((s) => (s.width === width && s.height === height ? s : { width, height }));
+    };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el);
@@ -66,12 +75,12 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
 
   // A new size redraws the character and keeps the strokes drawn so far.
   useEffect(() => {
-    if (size) writer.current?.updateDimensions({ width: size, height: size, padding: size * 0.07 });
+    if (size.width) writer.current?.updateDimensions(fitted(size));
   }, [size]);
 
   // One writer for all characters: each new one would leave listeners on the page.
   useEffect(() => {
-    if (!size || !target.current) return;
+    if (!size.width || !target.current) return;
     let gone = false;
     setState('loading');
     const colors = {
@@ -98,9 +107,7 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
       } else {
         w = new HanziWriter(target.current!, {
           ...colors,
-          width: size,
-          height: size,
-          padding: size * 0.07,
+          ...fitted(size),
           showCharacter: false,
           showOutline: outline > 0,
           highlightCompleteColor: themeColor('--success'),
@@ -114,7 +121,7 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
       }
       await w.setCharacter(char);
       // The board may have changed size while the strokes were loading.
-      w.updateDimensions({ width: latest.current, height: latest.current, padding: latest.current * 0.07 });
+      w.updateDimensions(fitted(latest.current));
       if (gone) return;
       await w.quiz({
         leniency,
@@ -130,25 +137,26 @@ export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone
     };
     // `outline` and `size` are read when the character starts; later changes must not wipe its strokes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [char, turn, attempt, theme, leniency, hintAfter, size > 0]);
+  }, [char, turn, attempt, theme, leniency, hintAfter, size.width > 0]);
 
   const g = GUIDES[guides] ?? GUIDES.clear;
   return (
-    <div ref={area} className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center self-stretch">
+    <div ref={area} className="relative min-h-0 min-w-0 flex-1 self-stretch">
       <div
-        className="absolute touch-none select-none rounded-lg border-2 border-line-strong bg-panel"
-        style={{ width: size, height: size }}
+        className="absolute inset-0 touch-none select-none overflow-hidden bg-panel sm:rounded-lg short:rounded-lg"
         data-board={state}
         data-char={char}
         role="application"
         aria-label={`Write ${char} with your finger`}
       >
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-guide" viewBox="0 0 100 100" stroke="currentColor" strokeWidth={g.width} strokeDasharray="3 2.5" opacity={g.opacity}>
+        <svg data-square aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 text-guide" width={squareIn(size)} height={squareIn(size)} viewBox="0 0 100 100" stroke="currentColor" strokeWidth={g.width} strokeDasharray="3 2.5" opacity={g.opacity}>
           <path d="M50 0V100M0 50H100M0 0L100 100M100 0L0 100" fill="none" />
+          <path d="M0 0H100V100H0z" fill="none" strokeDasharray="none" />
         </svg>
-        <div ref={target} className="absolute inset-[-2px] cursor-crosshair touch-none" />
+        <div ref={target} className="absolute inset-0 cursor-crosshair touch-none" />
+        <div className="pointer-events-none absolute inset-0 border-t-2 border-line-strong sm:rounded-lg sm:border-2 short:rounded-lg short:border-2" />
         {(state === 'failed' || state === 'missing') && (
-          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-panel p-4 text-center">
+          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-panel p-4 text-center">
             <p className="m-0 text-5xl" lang="zh-CN">{char}</p>
             <p className="m-0 text-sm">{state === 'failed' ? 'The strokes for this character could not load. Check your connection.' : 'There are no strokes for this character yet.'}</p>
             <div className="flex gap-2">
