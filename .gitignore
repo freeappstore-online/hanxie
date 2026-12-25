@@ -11,3 +11,7 @@ dist
 /web/public/pwa-192x192.png
 /web/public/pwa-512x512.png
 /web/public/maskable-icon-512x512.png
+# Made from web/data by web/scripts/build-data.mjs on every build.
+/web/src/generated
+/web/public/data
+/web/public/licences.txt
