@@ -5,11 +5,12 @@ import { SentenceStrip } from './SentenceStrip';
 import { Button } from './Button';
 import { Icon, type IconName } from './icons';
 import { finishChar, finishSentence, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
-import { type Recording, canRecord, cancelRecording, play, startRecording, stopPlayback, stopRecording } from './lib/recorder';
+import { type ListenEnd, canListen, finishListening, isListening, listen, stopListening } from './lib/listen';
+import { type Verdict, judge } from './lib/match';
 import { speak, stopSpeaking } from './lib/speech';
 import { loadDict } from './lib/data';
 import { lacksCharMeanings, withCharMeanings } from './lib/segment';
-import { type Sentence, sentenceText, stepsOf } from './lib/types';
+import { type Sentence, isHan, sentenceText, stepsOf } from './lib/types';
 import { PRECISION, useSpeechSettings } from './settings';
 
 export function startSentence(id: string) {
@@ -46,7 +47,7 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
         />
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto p-4 text-center">
-          <p className="m-0 text-xl font-bold" role="status">You have written every sentence!</p>
+          <p className="m-0 text-xl font-bold" role="status">You have done every sentence!</p>
           <p className="m-0 max-w-sm text-base text-muted">Tap Suggest again on the ones you want back, or add new ones of your own.</p>
           <Button look="main" className="min-w-52" onClick={onHistory}>Open History</Button>
           <Button className="min-w-52" onClick={onAdd}>Add mine</Button>
@@ -57,6 +58,15 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
   );
 }
 
+const PROBLEMS: Record<Exclude<ListenEnd, 'done'>, string> = {
+  silent: 'Nothing was heard. Tap Say and try again. If it stays deaf, close Hanxie fully and open it again.',
+  denied: 'The microphone is off for this app. Allow it in your browser’s settings to say the sentence.',
+  off: 'Speech recognition is off on this phone. On an iPhone, turn on Dictation in Settings, General, Keyboard.',
+  network: 'The browser’s speech service can’t be reached right now. Writing the sentence still passes it.',
+  language: 'This browser can’t recognize Mandarin. Writing the sentence still passes it.',
+  failed: 'This browser can’t recognize speech. Writing the sentence still passes it.',
+};
+
 function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: () => void }) {
   const [sentence, setSentence] = useState(opened);
   const steps = useMemo(() => stepsOf(sentence), [sentence]);
@@ -65,15 +75,17 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   const [written, setWritten] = useState(() => Math.min(saved?.step ?? 0, Math.max(0, steps.length - 1)));
   const [slips, setSlips] = useState<Record<number, number>>(saved?.slips ?? {});
   const [finished, setFinished] = useState(steps.length === 0);
-  const [recording, setRecording] = useState(false);
-  const [mine, setMine] = useState<Recording | null>(null);
+  const [mic, setMic] = useState<'off' | 'opening' | 'on'>('off');
+  const [heard, setHeard] = useState<{ text: string; verdict: Verdict | null } | null>(null);
+  const [problem, setProblem] = useState('');
+  const [saidRight, setSaidRight] = useState(false);
   const [speaking, setSpeaking] = useState<number | null>(null);
   const board = useRef<BoardHandle>(null);
   const toast = useToast();
   const fail = (message: string) => toast.show(message, { variant: 'error' });
   const alive = useRef(true);
-  const recordingNow = useRef(false);
-  recordingNow.current = recording;
+  const passed = useRef(false);
+  const right = useRef(false);
 
   const { rate, voice } = useSpeechSettings();
   const [pinyin] = useSetting<string>('pinyin');
@@ -86,6 +98,8 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   const [sayWord] = useSetting<boolean>('sayWord');
   const [charMeaning] = useSetting<boolean>('charMeaning');
   const [autoNext] = useSetting<boolean>('autoNext');
+  const [sayPasses] = useSetting<boolean>('sayPasses');
+  const [hanzi] = useSetting<string>('hanzi');
 
   const say = useCallback(async (what: string, opts: { slow?: boolean; quiet?: boolean } = {}) => {
     const result = await speak(what, { rate: opts.slow ? rate * 0.6 : rate, voice });
@@ -100,8 +114,7 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
     return () => {
       alive.current = false;
       stopSpeaking();
-      stopPlayback();
-      cancelRecording();
+      stopListening(true);
     };
     // Only when the sentence opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,16 +128,15 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
       if (alive.current) setSentence(full);
     }).catch(() => {});
   }, [opened]);
-  useEffect(() => () => { if (mine) URL.revokeObjectURL(mine.url); }, [mine]);
 
   const hearWord = (i: number) => {
-    stopPlayback();
+    if (isListening()) return;
     const w = sentence.words[i];
     setSpeaking(i);
     void say(w.say || w.t).then(() => { if (alive.current) setSpeaking((s) => (s === i ? null : s)); });
   };
   const hearAll = (slow = false) => {
-    stopPlayback();
+    if (isListening()) return;
     void say(text, { slow });
   };
 
@@ -137,46 +149,71 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
     const wordEnds = steps[next]?.word !== step.word;
     if (next < steps.length) {
       update(() => ({ current: { id: sentence.id, step: next, slips: all } }));
-      if (wordEnds && sayWord) void say(sentence.words[step.word].say || sentence.words[step.word].t, { quiet: true });
+      if (wordEnds && sayWord && !isListening()) void say(sentence.words[step.word].say || sentence.words[step.word].t, { quiet: true });
       // Leave the finished character on the board for a moment.
       setTimeout(() => { if (alive.current) setWritten(next); }, 420);
       return;
     }
-    update((s) => finishSentence(s, sentence.id));
+    pass(false);
     setTimeout(() => {
       if (!alive.current) return;
-      // Straight on, unless that would cut off a recording that is still running.
-      if (autoNext && !recordingNow.current) return onNext();
+      // Straight on, unless that would cut you off while you are saying it.
+      if (autoNext && !isListening()) return onNext();
       setWritten(next);
       setFinished(true);
-      if (!recordingNow.current) void say(text, { quiet: true });
+      if (!isListening()) void say(text, { quiet: true });
     }, 520);
   };
 
-  const compare = async (rec: Recording) => {
-    stopPlayback();
-    const r = await say(text, { quiet: true });
-    if (r === 'stopped' || !alive.current) return;
-    if (!(await play(rec)) && alive.current) toast.show('Tap You to hear your recording.');
+  /** Puts the sentence in the history, once each time it is opened. */
+  const pass = (said: boolean) => {
+    if (passed.current) return;
+    passed.current = true;
+    update((s) => finishSentence(s, sentence.id, Date.now(), said));
   };
-  const record = async () => {
-    if (recording) return stopRecording();
-    stopSpeaking();
-    stopPlayback();
-    if (!canRecord()) return fail('This browser cannot record sound.');
-    try {
-      await startRecording((r) => {
-        if (!alive.current) { if (r) URL.revokeObjectURL(r.url); return; }
-        setRecording(false);
-        if (!r) return;
-        setMine(r);
-        void compare(r);
-      });
-      if (!alive.current) return cancelRecording();
-      setRecording(true);
-    } catch {
-      fail('The microphone is off for this app. Allow it in your browser’s settings to record yourself.');
-    }
+
+  const heardRight = async () => {
+    right.current = true;
+    setSaidRight(true);
+    if (sayPasses) pass(true);
+    const over = finishListening();
+    await Promise.all([over, new Promise((done) => setTimeout(done, 900))]);
+    if (!alive.current || !(sayPasses || passed.current)) return;
+    if (autoNext) return onNext();
+    setFinished(true);
+  };
+
+  const sayIt = () => {
+    if (mic !== 'off') return stopListening();
+    setHeard(null);
+    setProblem('');
+    setSaidRight(false);
+    right.current = false;
+    if (!canListen()) return setProblem(PROBLEMS.failed);
+    let last: Promise<void> = Promise.resolve();
+    let turn = 0;
+    setMic('opening');
+    void listen({
+      onReady: () => { if (alive.current) setMic('on'); },
+      onHeard: (versions) => {
+        const mine = ++turn;
+        // Without the dictionary (offline), only the same characters count.
+        last = loadDict(new Set([...text, ...versions.join('')].filter(isHan))).catch(() => new Map()).then((dict) => {
+          if (!alive.current || right.current || mine !== turn) return;
+          const verdict = judge(sentence.words, versions, dict);
+          setHeard({ text: verdict.heard, verdict });
+          if (verdict.pass) void heardRight();
+        });
+      },
+      onEnd: (why) => {
+        if (!alive.current) return;
+        void last.then(() => {
+          if (!alive.current) return;
+          setMic('off');
+          if (why !== 'done' && !right.current) setProblem(PROBLEMS[why]);
+        });
+      },
+    });
   };
   const restart = () => {
     if (written === 0) return board.current?.restart();
@@ -197,19 +234,19 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   return (
     <div className="absolute inset-0 flex flex-col gap-2 px-3 pt-1 pb-3 short:flex-row-reverse short:gap-3" data-finished={finished}>
       <div className="flex max-h-[62%] min-h-0 shrink-0 flex-col gap-1.5 short:max-h-none short:flex-1 short:justify-center">
-        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} />
-        {sentence.en && <p className="m-0 shrink-0 text-center text-base leading-snug">{sentence.en}</p>}
-        {mine && !recording && (
-          <div className="flex shrink-0 flex-wrap items-center justify-center gap-2" role="group" aria-label="Compare your recording">
-            <Button onClick={() => void compare(mine)}><Icon name="play" size={18} />Both</Button>
-            <Button onClick={() => hearAll()}>Voice</Button>
-            <Button onClick={() => { stopSpeaking(); void play(mine); }}>You</Button>
-          </div>
+        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showHanzi={hanzi !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} missed={mic === 'off' && !saidRight ? heard?.verdict?.missed : undefined} />
+        {sentence.en && <p className={`m-0 shrink-0 text-center text-base leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
+        {(mic !== 'off' || heard || problem) && (
+          <p role="status" data-said={saidRight} className={`m-0 flex min-h-10 items-center justify-center gap-x-2 rounded-md px-2 py-1 text-center text-sm leading-snug ${mic === 'off' && !saidRight ? 'flex-wrap overflow-y-auto' : 'shrink-0 overflow-hidden whitespace-nowrap'} ${saidRight ? 'bg-accent-soft font-semibold text-accent-deep' : 'text-ink'}`}>
+            {saidRight ? <><Icon name="check" size={18} />That’s right!</>
+              : problem || (mic === 'opening' ? 'Opening the microphone…' : mic === 'on' && !heard ? 'Say the whole sentence' : mic === 'off' ? <span>Not quite.<span className="hidden roomy:inline"> Tap Say to try again.</span></span> : '')}
+            {heard && !problem && <span>Heard: <span lang="zh-CN" className="font-hanzi text-lg">{heard.text}</span></span>}
+          </p>
         )}
         <div className="flex shrink-0 justify-center gap-[min(0.25rem,1vw)]" role="toolbar" aria-label="Sentence">
           <Tool icon="hear" label="Hear" name="Hear the sentence" onClick={() => hearAll()} />
           <Tool icon="slow" label="Slow" name="Hear it slowly" onClick={() => hearAll(true)} />
-          <Tool icon={recording ? 'stop' : 'mic'} label={recording ? 'Stop' : 'Record'} name={recording ? 'Stop recording' : 'Record yourself'} on={recording} onClick={() => void record()} />
+          <Tool icon={mic === 'off' ? 'mic' : 'stop'} label={mic === 'off' ? 'Say' : 'Stop'} name={mic === 'off' ? 'Say the sentence to pass it' : 'Stop listening'} on={mic !== 'off'} onClick={sayIt} />
           {!finished && <Tool icon="hint" label="Hint" name="Show the next stroke" onClick={() => board.current?.hint()} />}
           <Tool icon="redo" label="Redo" name="Write the sentence again" onClick={restart} />
           {!finished && <Tool icon="skip" label="Skip" name="Skip this sentence" onClick={onSkip} />}
@@ -217,9 +254,9 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
       </div>
       {finished || !step ? (
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto text-center">
-          <p className="m-0 text-xl font-bold" role="status">{slipped.length ? 'Written!' : 'Written without a slip!'}</p>
+          <p className="m-0 text-xl font-bold" role="status">{written < steps.length ? 'Said right!' : slipped.length ? 'Written!' : 'Written without a slip!'}</p>
           {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="font-hanzi text-xl">{slipped.join(' ')}</span></p>}
-          <p className="m-0 text-base text-muted">Now say the whole sentence aloud.</p>
+          {!saidRight && mic === 'off' && <p className="m-0 text-base text-muted">Now tap Say and say the whole sentence.</p>}
           <Button look="main" className="min-w-44" onClick={onNext}>
             Next sentence
           </Button>

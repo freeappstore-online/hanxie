@@ -3,7 +3,7 @@ import { SearchInput } from '@freeappstore/sdk/ui';
 import { Button } from './Button';
 import { Row, matches, useHear } from './SentenceRow';
 import { Icon } from './icons';
-import { history, suggestAgain, update, useStore } from './lib/progress';
+import { type SentenceProgress, history, suggestAgain, update, useStore } from './lib/progress';
 import { type Sentence, sentenceText } from './lib/types';
 
 function dayOf(ms: number, now = new Date()): string {
@@ -14,7 +14,15 @@ function dayOf(ms: number, now = new Date()): string {
   return day.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', ...(day.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
-/** Everything written so far. Nothing here is suggested again unless it is marked. */
+const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+/** How a sentence was passed, when that is more than writing it once. */
+export function passedNote({ n, said = 0 }: SentenceProgress): string | undefined {
+  const wrote = n - said;
+  if (!said) return n > 1 ? `Written ${times(n)}` : undefined;
+  return wrote ? `Written ${times(wrote)}, said ${times(said)}` : `Said ${times(said)}`;
+}
+
+/** Everything written or said so far. Nothing here is suggested again unless it is marked. */
 export function HistoryScreen({ onWrite, onStart }: { onWrite: (s: Sentence) => void; onStart: () => void }) {
   const store = useStore();
   const hear = useHear();
@@ -31,22 +39,22 @@ export function HistoryScreen({ onWrite, onStart }: { onWrite: (s: Sentence) => 
       <h1 className="sr-only">History</h1>
       {!all.length ? (
         <div className="flex flex-col items-center gap-3 pt-10 text-center">
-          <p className="m-0 text-xl font-bold">Nothing written yet</p>
-          <p className="m-0 max-w-sm text-muted">A sentence comes here once you have written all of it, and is not suggested again unless you ask for it.</p>
+          <p className="m-0 text-xl font-bold">Nothing here yet</p>
+          <p className="m-0 max-w-sm text-muted">A sentence comes here once you have written all of it or said it right, and is not suggested again unless you ask for it.</p>
           <Button look="main" onClick={onStart}>Start writing</Button>
         </div>
       ) : (
         <>
           <SearchInput value={query} onChange={setQuery} placeholder="Search English, pinyin or 汉字" />
-          <p className="my-3 text-sm text-muted">{all.length} written. They won’t be suggested unless you tap Suggest again.</p>
+          <p className="my-3 text-sm text-muted">{all.length} done. They won’t be suggested unless you tap Suggest again.</p>
           {[...days].map(([day, sentences]) => (
             <section key={day} className="mb-3">
               <h2 className="mt-0 mb-1 font-[inherit] text-base font-bold">{day}</h2>
               <ul className="m-0 list-none rounded-md border border-line p-0">
                 {sentences.map((s) => {
-                  const { n, again } = store.sentences[s.id];
+                  const { again } = store.sentences[s.id];
                   return (
-                    <Row key={s.id} s={s} note={n > 1 ? `Written ${n} times` : undefined} onWrite={() => onWrite(s)} onHear={() => void hear(s)}>
+                    <Row key={s.id} s={s} note={passedNote(store.sentences[s.id])} onWrite={() => onWrite(s)} onHear={() => void hear(s)}>
                       <button
                         type="button" aria-pressed={!!again} aria-label={`Suggest again: ${sentenceText(s)}`}
                         onClick={() => update((st) => suggestAgain(st, [s.id], !again))}
@@ -60,7 +68,7 @@ export function HistoryScreen({ onWrite, onStart }: { onWrite: (s: Sentence) => 
               </ul>
             </section>
           ))}
-          {!days.size && <p>No written sentence matches.</p>}
+          {!days.size && <p>No sentence here matches.</p>}
         </>
       )}
     </div>

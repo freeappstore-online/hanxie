@@ -3,9 +3,11 @@ import { LIBRARY } from './library';
 import type { Sentence } from './types';
 
 export interface SentenceProgress {
-  /** Times written to the end. */
+  /** Times passed, by writing it to the end or saying it right. */
   n: number;
-  /** When it was last written, in ms. */
+  /** How many of those were by saying it. */
+  said?: number;
+  /** When it was last passed, in ms. */
   last: number;
   /** When "Suggest again" was pressed. Without it, a written sentence is never suggested. */
   again?: number;
@@ -40,7 +42,7 @@ type Saved = Partial<SentenceProgress & { level: number; due: number }>;
 function readProgress(saved: Record<string, Saved>): Store['sentences'] {
   return Object.fromEntries(Object.entries(saved).filter(([, p]) => p && typeof p === 'object').map(([id, p]) => {
     const last = Number(p.last ?? (p.due ?? 0) - (REVIEW[p.level ?? 0] ?? 0)) || 0;
-    return [id, { n: Number(p.n) || 1, last, ...(p.again ? { again: Number(p.again) || 1 } : {}) }];
+    return [id, { n: Number(p.n) || 1, last, ...(p.said ? { said: Number(p.said) || 1 } : {}), ...(p.again ? { again: Number(p.again) || 1 } : {}) }];
   }));
 }
 
@@ -118,8 +120,9 @@ export const openSentence = (s: Store, id: string): Partial<Store> => ({
 const without = <T,>(all: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
 
 /** Records a finished sentence: it goes into the history. */
-export function finishSentence(s: Store, id: string, now = Date.now()): Partial<Store> {
-  return { count: s.count + 1, current: null, skipped: without(s.skipped, id), sentences: { ...s.sentences, [id]: { n: (s.sentences[id]?.n ?? 0) + 1, last: now } } };
+export function finishSentence(s: Store, id: string, now = Date.now(), said = false): Partial<Store> {
+  const times = (s.sentences[id]?.said ?? 0) + (said ? 1 : 0);
+  return { count: s.count + 1, current: null, skipped: without(s.skipped, id), sentences: { ...s.sentences, [id]: { n: (s.sentences[id]?.n ?? 0) + 1, last: now, ...(times ? { said: times } : {}) } } };
 }
 
 export const skipSentence = (s: Store, id: string, now = Date.now()): Partial<Store> => (isWritten(s, id) ? {} : { skipped: { ...s.skipped, [id]: now } });

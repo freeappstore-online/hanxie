@@ -8,19 +8,25 @@ export interface SentenceStripProps {
   written: number;
   showPinyin: boolean;
   showMeaning: boolean;
+  /** Show the characters before they are written. */
+  showHanzi: boolean;
   /** Also say what each character of a longer word means. */
   showChars: boolean;
   onHear: (word: number) => void;
   /** The word being read aloud. */
   speaking?: number | null;
+  /** Characters that were not heard when the sentence was said, as "word:place". */
+  missed?: string[];
 }
 
 /** The sentence word by word: pinyin on top, a box for each character, the meaning below. Tapping a word says it. */
-export function SentenceStrip({ sentence, steps, written, showPinyin, showMeaning, showChars, onHear, speaking }: SentenceStripProps) {
+export function SentenceStrip({ sentence, steps, written, showPinyin, showMeaning, showHanzi, showChars, onHear, speaking, missed }: SentenceStripProps) {
   const box = useRef<HTMLDivElement>(null);
   const now = steps[written];
   // Short sentences are shown larger where the screen has room for it.
   const big = steps.length <= 8;
+  // A sentence of one word has the same meaning as the word, so it is shown once.
+  const oneWord = sentence.words.length === 1 && !!sentence.en;
 
   // Long sentences scroll inside the strip; the word being written stays in view.
   useLayoutEffect(() => {
@@ -32,7 +38,7 @@ export function SentenceStrip({ sentence, steps, written, showPinyin, showMeanin
   }, [now?.word, sentence.id]);
 
   return (
-    <div ref={box} className="relative min-h-0 overflow-y-auto overscroll-contain">
+    <div ref={box} className="relative min-h-22 overflow-y-auto overscroll-contain">
       <div className="flex min-h-full flex-wrap content-center justify-center gap-x-1 gap-y-1">
         {sentence.words.map((w, i) => {
           const chars = [...w.t];
@@ -57,15 +63,15 @@ export function SentenceStrip({ sentence, steps, written, showPinyin, showMeanin
                     const shown = step < 0 || step < written;
                     return (
                       <span key={at} className="flex flex-col items-center">
-                        <span lang="zh-CN" data-shown={shown} className={`font-hanzi flex h-8 w-8 items-center justify-center rounded-sm border text-2xl leading-none ${big ? 'roomy:h-11 roomy:w-11 roomy:text-4xl' : ''} ${step === written ? 'border-2 border-accent' : shown ? 'border-transparent' : 'border-dashed border-line-strong'}`}>
-                          {shown ? c : ''}
+                        <span lang="zh-CN" data-shown={shown} className={`font-hanzi flex h-8 w-8 items-center justify-center rounded-sm border text-2xl leading-none ${big ? 'roomy:h-11 roomy:w-11 roomy:text-4xl' : ''} ${step === written ? 'border-2 border-accent' : shown || showHanzi ? 'border-transparent' : 'border-dashed border-line-strong'} ${shown ? '' : 'text-muted'} ${missed?.includes(`${i}:${at}`) ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}`}>
+                          {shown || showHanzi ? c : ''}
                         </span>
                         {parts && <span data-part className="max-w-[4.5rem] px-px text-center text-[0.6875rem] leading-tight text-muted">{showMeaning || shown ? parts[at] : '?'}</span>}
                       </span>
                     );
                   }) : <span lang="zh-CN" className="flex h-8 items-center text-xl">{w.t}</span>}
                 </span>
-                <span className={`text-balance text-xs leading-tight ${parts ? 'mt-0.5 w-full max-w-44 border-t border-line-strong pt-0.5 font-semibold text-ink' : 'max-w-32 text-muted'} ${big ? 'roomy:text-sm' : ''}`}>{showMeaning || done ? w.gloss : '?'}</span>
+                {!oneWord && <span className={`text-balance text-xs leading-tight ${parts ? 'mt-0.5 w-full max-w-44 border-t border-line-strong pt-0.5 font-semibold text-ink' : 'max-w-32 text-muted'} ${big ? 'roomy:text-sm' : ''}`}>{showMeaning || done ? w.gloss : '?'}</span>}
               </button>
               {w.after && <span className="self-center pb-1 text-xl" lang="zh-CN">{w.after}</span>}
             </span>

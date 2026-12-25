@@ -14,7 +14,7 @@
   "permissions": [
     {
       "name": "microphone",
-      "reason": "Record yourself saying a sentence and compare it with the voice. Recordings stay on your device."
+      "reason": "Say a sentence and have your browser recognize it. The browser may use its own online speech service."
     }
   ],
   "icons": [
