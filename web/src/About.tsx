@@ -8,7 +8,7 @@ export function About() {
       <p className="m-0">Hanxie teaches you to write whole Chinese sentences by hand, stroke by stroke, with no keyboard. It has {LIBRARY.length} sentences, and you can add your own.</p>
       <p className="m-0">Pinyin shows 不 and 一 with the tone you say in the sentence (bú shì, yíge). Other tones are written as in a dictionary, so nǐhǎo is said níhǎo.</p>
       <p className="m-0">The voice is your phone’s own Mandarin voice. Your progress and sentences stay on this device.</p>
-      <p className="m-0">Tap Say and your browser turns your speech into text. It listens only then, and may send the sound to its own speech service, such as Apple’s or Google’s. Hanxie keeps no sound. It checks the words, not the tones.</p>
+      <p className="m-0">Tap the microphone and your browser turns your speech into text. It listens only then, and may send the sound to its own speech service, such as Apple’s or Google’s. Hanxie keeps no sound. It checks the words, not the tones.</p>
       <p className="m-0">
         Strokes: <a className={link} href="https://github.com/chanind/hanzi-writer-data" target="_blank" rel="noreferrer">hanzi-writer-data</a> from Make Me a Hanzi, made from Arphic fonts (Arphic Public License), drawn with <a className={link} href="https://hanziwriter.org" target="_blank" rel="noreferrer">Hanzi Writer</a> (MIT).
         Words and characters in added sentences: shortened from <a className={link} href="https://cc-cedict.org" target="_blank" rel="noreferrer">CC-CEDICT</a> (<a className={link} href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>).

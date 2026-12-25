@@ -1,16 +1,9 @@
 import HanziWriter from './generated/hanzi-writer';
-import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from './Button';
 import { loadStrokes } from './lib/data';
 
-export interface BoardHandle {
-  /** First call flashes the next stroke, the second shows the whole outline. */
-  hint: () => void;
-  restart: () => void;
-}
-
 export interface BoardProps {
-  ref?: Ref<BoardHandle>;
   char: string;
   /** Changes for every new character to write, also when it is the same one again. */
   turn: string;
@@ -21,7 +14,6 @@ export interface BoardProps {
   guides: string;
   /** Gets the number of slips, or null when there was nothing to write on. */
   onDone: (slips: number | null) => void;
-  onStroke?: (left: number) => void;
 }
 
 const GUIDES: Record<string, { opacity: number; width: number }> = {
@@ -40,12 +32,10 @@ function themeColor(name: string, alpha = 1): string {
 }
 const outlineColor = (strength: number) => themeColor('--outline', Math.max(0, Math.min(1, strength)));
 
-export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, onDone, onStroke }: BoardProps) {
+export function Board({ char, turn, outline, leniency, hintAfter, guides, onDone }: BoardProps) {
   const area = useRef<HTMLDivElement>(null);
   const target = useRef<HTMLDivElement>(null);
   const writer = useRef<HanziWriter | null>(null);
-  const strokeIndex = useRef(0);
-  const hints = useRef(0);
   const [size, setSize] = useState(0);
   const latest = useRef(size);
   latest.current = size;
@@ -53,11 +43,9 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
   const [attempt, setAttempt] = useState(0);
   const [theme, setTheme] = useState('');
 
-  // The newest callbacks, without restarting the character when they change.
-  const calls = useRef({ onDone, onStroke });
-  useLayoutEffect(() => { calls.current = { onDone, onStroke }; });
-  const start = useRef(outline);
-  if (hints.current === 0) start.current = outline;
+  // The newest callback, without restarting the character when it changes.
+  const done = useRef(onDone);
+  useLayoutEffect(() => { done.current = onDone; });
 
   // The board fills the free space, so the page never needs to scroll.
   useLayoutEffect(() => {
@@ -86,8 +74,6 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
     if (!size || !target.current) return;
     let gone = false;
     setState('loading');
-    strokeIndex.current = 0;
-    hints.current = 0;
     const colors = {
       strokeColor: themeColor('--ink'),
       drawingColor: themeColor('--accent'),
@@ -134,11 +120,7 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
         leniency,
         showHintAfterMisses: hintAfter,
         highlightOnComplete: true,
-        onCorrectStroke: (d) => {
-          strokeIndex.current = d.strokeNum + 1;
-          calls.current.onStroke?.(d.strokesRemaining);
-        },
-        onComplete: (d) => { strokeIndex.current = -1; if (!gone) calls.current.onDone(d.totalMistakes + hints.current); },
+        onComplete: (d) => { if (!gone) done.current(d.totalMistakes); },
       });
       if (!gone) setState('ready');
     })();
@@ -149,21 +131,6 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
     // `outline` and `size` are read when the character starts; later changes must not wipe its strokes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [char, turn, attempt, theme, leniency, hintAfter, size > 0]);
-
-  useImperativeHandle(ref, () => ({
-    hint: () => {
-      const w = writer.current;
-      // After the last stroke there is nothing left to show.
-      if (!w || state !== 'ready' || strokeIndex.current < 0) return;
-      hints.current += 1;
-      if (hints.current > 1) {
-        void w.updateColor('outlineColor', outlineColor(1), { duration: 0 });
-        void w.showOutline({ duration: 200 });
-      }
-      void w.highlightStroke(strokeIndex.current);
-    },
-    restart: () => setAttempt((n) => n + 1),
-  }), [state]);
 
   const g = GUIDES[guides] ?? GUIDES.clear;
   return (
