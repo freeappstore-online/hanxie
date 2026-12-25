@@ -9,7 +9,8 @@ import { type ListenEnd, canListen, finishListening, isListening, listen, stopLi
 import { type Verdict, judge } from './lib/match';
 import { speak, stopSpeaking } from './lib/speech';
 import { loadDict } from './lib/data';
-import { lacksCharMeanings, withCharMeanings } from './lib/segment';
+import { lacksCharMeanings, needsResplit, withCharMeanings } from './lib/segment';
+import { withToneChanges } from './lib/pinyin';
 import { type Sentence, isHan, sentenceText, stepsOf } from './lib/types';
 import { PRECISION, useSpeechSettings } from './settings';
 
@@ -128,11 +129,11 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
     // Only when the sentence opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Sentences added before characters had their own meanings get them now, if the dictionary can load.
+  // Sentences added before characters had their own meanings, or split wrongly after a number, are put right now, if the dictionary can load.
   useEffect(() => {
-    if (!opened.own || !opened.words.some(lacksCharMeanings)) return;
-    loadDict([...new Set(opened.words.filter(lacksCharMeanings).flatMap((w) => [...w.t]))]).then((dict) => {
-      const full = { ...opened, words: withCharMeanings(opened.words, dict) };
+    if (!opened.own || !(opened.words.some(lacksCharMeanings) || needsResplit(opened.words))) return;
+    loadDict([...new Set(opened.words.flatMap((w) => [...w.t]).filter(isHan))]).then((dict) => {
+      const full = { ...opened, words: withToneChanges(withCharMeanings(opened.words, dict)) };
       update((s) => ({ own: s.own.map((x) => (x.id === opened.id && x.words === opened.words ? full : x)) }));
       if (alive.current) setSentence(full);
     }).catch(() => {});

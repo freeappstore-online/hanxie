@@ -55,7 +55,8 @@ export function withToneChanges(words: Word[]): Word[] {
     if (!next || w.after || !next.py) return w;
     const tone = firstTone(next.py);
     if (w.t === '不' && w.py === 'bù' && tone === 4) return { ...w, py: 'bú', say: w.t + next.t };
-    if (w.t === '一' && w.py === 'yī' && tone < 5) return { ...w, py: tone === 4 ? 'yí' : 'yì', say: w.t + next.t };
+    // In a number, as in 四十 / 一 / 个, it keeps its own tone.
+    if (w.t === '一' && w.py === 'yī' && tone < 5 && !(i > 0 && !words[i - 1].after && /[零二两三四五六七八九十百千万亿]$/.test(words[i - 1].t))) return { ...w, py: tone === 4 ? 'yí' : 'yì', say: w.t + next.t };
     return w;
   });
 }
