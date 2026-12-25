@@ -19,7 +19,8 @@ export interface BoardProps {
   leniency: number;
   hintAfter: number;
   guides: string;
-  onDone: (slips: number) => void;
+  /** Gets the number of slips, or null when there was nothing to write on. */
+  onDone: (slips: number | null) => void;
   onStroke?: (left: number) => void;
 }
 
@@ -46,6 +47,8 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
   const strokeIndex = useRef(0);
   const hints = useRef(0);
   const [size, setSize] = useState(0);
+  const latest = useRef(size);
+  latest.current = size;
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [theme, setTheme] = useState('');
@@ -124,6 +127,8 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
         writer.current = w;
       }
       await w.setCharacter(char);
+      // The board may have changed size while the strokes were loading.
+      w.updateDimensions({ width: latest.current, height: latest.current, padding: latest.current * 0.07 });
       if (gone) return;
       await w.quiz({
         leniency,
@@ -133,7 +138,7 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
           strokeIndex.current = d.strokeNum + 1;
           calls.current.onStroke?.(d.strokesRemaining);
         },
-        onComplete: (d) => { if (!gone) calls.current.onDone(d.totalMistakes + hints.current); },
+        onComplete: (d) => { strokeIndex.current = -1; if (!gone) calls.current.onDone(d.totalMistakes + hints.current); },
       });
       if (!gone) setState('ready');
     })();
@@ -148,7 +153,8 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
   useImperativeHandle(ref, () => ({
     hint: () => {
       const w = writer.current;
-      if (!w || state !== 'ready') return;
+      // After the last stroke there is nothing left to show.
+      if (!w || state !== 'ready' || strokeIndex.current < 0) return;
       hints.current += 1;
       if (hints.current > 1) {
         void w.updateColor('outlineColor', outlineColor(1), { duration: 0 });
@@ -180,7 +186,7 @@ export function Board({ ref, char, turn, outline, leniency, hintAfter, guides, o
             <p className="m-0 text-sm">{state === 'failed' ? 'The strokes for this character could not load. Check your connection.' : 'There are no strokes for this character yet.'}</p>
             <div className="flex gap-2">
               {state === 'failed' && <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
-              <Button onClick={() => onDone(0)}>Go on without it</Button>
+              <Button onClick={() => onDone(null)}>Go on without it</Button>
             </div>
           </div>
         )}

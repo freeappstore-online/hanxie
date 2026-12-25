@@ -4,7 +4,7 @@ import { Board, type BoardHandle } from './Board';
 import { SentenceStrip } from './SentenceStrip';
 import { Button } from './Button';
 import { Icon, type IconName } from './icons';
-import { finishChar, finishSentence, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
+import { filledSteps, finishChar, finishSentence, finishWord, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
 import { type ListenEnd, canListen, finishListening, isListening, listen, stopListening } from './lib/listen';
 import { type Verdict, judge } from './lib/match';
 import { speak, stopSpeaking } from './lib/speech';
@@ -13,8 +13,8 @@ import { lacksCharMeanings, withCharMeanings } from './lib/segment';
 import { type Sentence, isHan, sentenceText, stepsOf } from './lib/types';
 import { PRECISION, useSpeechSettings } from './settings';
 
-export function startSentence(id: string) {
-  update((s) => openSentence(s, id));
+export function startSentence(id: string, full = false) {
+  update((s) => openSentence(s, id, full));
 }
 
 function currentSentence(): Sentence | null {
@@ -29,8 +29,8 @@ function currentSentence(): Sentence | null {
 export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd: () => void }) {
   const [turn, setTurn] = useState(() => ({ n: 0, sentence: currentSentence() }));
   const { sentence } = turn;
-  const go = useCallback((next: Sentence | null) => {
-    if (next) startSentence(next.id);
+  const go = useCallback((next: Sentence | null, full = false) => {
+    if (next) startSentence(next.id, full);
     setTurn((t) => ({ n: t.n + 1, sentence: next }));
   }, []);
   const goOn = () => go(pickNext(getStore(), sentence?.id ?? null));
@@ -43,10 +43,10 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
           sentence={sentence}
           onNext={goOn}
           onSkip={() => { update((s) => skipSentence(s, sentence.id)); goOn(); }}
-          onAgain={() => go(sentence)}
+          onAgain={(full) => go(sentence, full)}
         />
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto p-4 text-center">
+        <div className="absolute inset-0 flex flex-col items-center [justify-content:safe_center] gap-3 overflow-y-auto p-4 text-center">
           <p className="m-0 text-xl font-bold" role="status">You have done every sentence!</p>
           <p className="m-0 max-w-sm text-base text-muted">Tap Suggest again on the ones you want back, or add new ones of your own.</p>
           <Button look="main" className="min-w-52" onClick={onHistory}>Open History</Button>
@@ -67,14 +67,21 @@ const PROBLEMS: Record<Exclude<ListenEnd, 'done'>, string> = {
   failed: 'This browser can’t recognize speech. Writing the sentence still passes it.',
 };
 
-function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: () => void }) {
+function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: (full: boolean) => void }) {
   const [sentence, setSentence] = useState(opened);
   const steps = useMemo(() => stepsOf(sentence), [sentence]);
   const text = sentenceText(sentence);
   const [saved] = useState(() => { const c = getStore().current; return c?.id === sentence.id ? c : null; });
-  const [written, setWritten] = useState(() => Math.min(saved?.step ?? 0, Math.max(0, steps.length - 1)));
+  const [fillAfter] = useSetting<string>('fillAfter');
+  // Settled when the sentence opens, so a word is not taken away while it is being written.
+  const [filled] = useState(() => (saved?.full ? new Set<number>() : filledSteps(getStore(), sentence, Number(fillAfter))));
+  const toWrite = (from: number) => { let i = from; while (filled.has(i)) i++; return i; };
+  const first = toWrite(0);
+  // Nothing to write here: every word is known, so it is a sentence to say.
+  const allKnown = steps.length > 0 && first === steps.length;
+  const [written, setWritten] = useState(() => { const at = toWrite(saved?.step ?? 0); return at < steps.length ? at : first; });
   const [slips, setSlips] = useState<Record<number, number>>(saved?.slips ?? {});
-  const [finished, setFinished] = useState(steps.length === 0);
+  const [finished, setFinished] = useState(first === steps.length);
   const [mic, setMic] = useState<'off' | 'opening' | 'on'>('off');
   const [heard, setHeard] = useState<{ text: string; verdict: Verdict | null } | null>(null);
   const [problem, setProblem] = useState('');
@@ -86,6 +93,8 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   const alive = useRef(true);
   const passed = useRef(false);
   const right = useRef(false);
+  /** A word with a character that was passed over does not count as written. */
+  const unwritten = useRef(-1);
 
   const { rate, voice } = useSpeechSettings();
   const [pinyin] = useSetting<string>('pinyin');
@@ -110,7 +119,7 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   // A browser stays silent until the first tap, so the first sentence may start without sound.
   useEffect(() => {
     alive.current = true;
-    if (sayStart && written === 0 && !finished && (navigator.userActivation?.hasBeenActive ?? true)) void say(text, { quiet: true });
+    if (sayStart && written === first && (navigator.userActivation?.hasBeenActive ?? true)) void say(text, { quiet: true });
     return () => {
       alive.current = false;
       stopSpeaking();
@@ -140,15 +149,17 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
     void say(text, { slow });
   };
 
-  const charDone = (count: number) => {
+  const charDone = (count: number | null) => {
     const step = steps[written];
-    const all = { ...slips, [written]: count };
-    const next = written + 1;
+    const all = { ...slips, [written]: count ?? 0 };
+    const next = toWrite(written + 1);
     setSlips(all);
-    update((s) => finishChar(s, step.char, count));
-    const wordEnds = steps[next]?.word !== step.word;
+    if (count === null) unwritten.current = step.word;
+    else update((s) => finishChar(s, step.char, count));
+    const wordEnds = steps[written + 1]?.word !== step.word;
+    if (wordEnds && unwritten.current !== step.word) update((s) => finishWord(s, sentence.words[step.word].t));
     if (next < steps.length) {
-      update(() => ({ current: { id: sentence.id, step: next, slips: all } }));
+      update((s) => ({ current: { id: sentence.id, step: next, slips: all, ...(s.current?.full ? { full: true } : {}) } }));
       if (wordEnds && sayWord && !isListening()) void say(sentence.words[step.word].say || sentence.words[step.word].t, { quiet: true });
       // Leave the finished character on the board for a moment.
       setTimeout(() => { if (alive.current) setWritten(next); }, 420);
@@ -175,10 +186,11 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   const heardRight = async () => {
     right.current = true;
     setSaidRight(true);
-    if (sayPasses) pass(true);
+    const passes = sayPasses || allKnown;
+    if (passes) pass(true);
     const over = finishListening();
     await Promise.all([over, new Promise((done) => setTimeout(done, 900))]);
-    if (!alive.current || !(sayPasses || passed.current)) return;
+    if (!alive.current || !(passes || passed.current)) return;
     if (autoNext) return onNext();
     setFinished(true);
   };
@@ -216,8 +228,9 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
     });
   };
   const restart = () => {
-    if (written === 0) return board.current?.restart();
-    onAgain();
+    if (!finished && written === first && !(written in slips)) return board.current?.restart();
+    // Asking to write it again means writing it, also when that made its last word a known one.
+    onAgain(!!saved?.full || filledSteps(getStore(), sentence, Number(fillAfter)).size === steps.length);
   };
 
   const step = steps[Math.min(written, steps.length - 1)];
@@ -234,7 +247,7 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
   return (
     <div className="absolute inset-0 flex flex-col gap-2 px-3 pt-1 pb-3 short:flex-row-reverse short:gap-3" data-finished={finished}>
       <div className="flex max-h-[62%] min-h-0 shrink-0 flex-col gap-1.5 short:max-h-none short:flex-1 short:justify-center">
-        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showHanzi={hanzi !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} missed={mic === 'off' && !saidRight ? heard?.verdict?.missed : undefined} />
+        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} filled={filled} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showHanzi={hanzi !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} missed={mic === 'off' && !saidRight ? heard?.verdict?.missed : undefined} />
         {sentence.en && <p className={`m-0 shrink-0 text-center text-base leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
         {(mic !== 'off' || heard || problem) && (
           <p role="status" data-said={saidRight} className={`m-0 flex min-h-10 items-center justify-center gap-x-2 rounded-md px-2 py-1 text-center text-sm leading-snug ${mic === 'off' && !saidRight ? 'flex-wrap overflow-y-auto' : 'shrink-0 overflow-hidden whitespace-nowrap'} ${saidRight ? 'bg-accent-soft font-semibold text-accent-deep' : 'text-ink'}`}>
@@ -253,13 +266,14 @@ function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sen
         </div>
       </div>
       {finished || !step ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto text-center">
-          <p className="m-0 text-xl font-bold" role="status">{written < steps.length ? 'Said right!' : slipped.length ? 'Written!' : 'Written without a slip!'}</p>
+        <div className="flex min-h-0 flex-1 flex-col items-center [justify-content:safe_center] gap-3 overflow-y-auto text-center">
+          <p className="m-0 text-xl font-bold" role="status">{allKnown && !saidRight ? 'You know every word here' : written < steps.length || allKnown ? 'Said right!' : slipped.length ? 'Written!' : 'Written without a slip!'}</p>
           {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="font-hanzi text-xl">{slipped.join(' ')}</span></p>}
-          {!saidRight && mic === 'off' && <p className="m-0 text-base text-muted">Now tap Say and say the whole sentence.</p>}
-          <Button look="main" className="min-w-44" onClick={onNext}>
+          {!saidRight && mic === 'off' && <p className="m-0 text-base text-muted">{allKnown ? 'You have written them all before. Tap Say to pass it by saying it.' : 'Now tap Say and say the whole sentence.'}</p>}
+          <Button look="main" className="min-w-44" onClick={() => { if (allKnown) pass(false); onNext(); }}>
             Next sentence
           </Button>
+          {allKnown && !saidRight && <Button className="min-w-44" onClick={() => onAgain(true)}>Write it anyway</Button>}
         </div>
       ) : (
         <Board ref={board} char={step.char} turn={`${sentence.id}:${written}`} outline={strength} leniency={leniency} hintAfter={hintAfter} guides={guides} onDone={charDone} />

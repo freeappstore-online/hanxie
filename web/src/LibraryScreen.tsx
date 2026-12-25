@@ -40,7 +40,7 @@ export function LibraryScreen({ onWrite, onAdd, onEdit }: LibraryScreenProps) {
         <div className="min-w-0 flex-[1_1_12rem]"><SearchInput value={query} onChange={setQuery} placeholder="Search English, pinyin or 汉字" /></div>
         <Button onClick={onAdd}><Icon name="plus" size={18} />Add mine</Button>
       </div>
-      <p className="mt-0 mb-3 text-sm text-muted">{written} of {total} written. The most useful ones come first.</p>
+      <p className="mt-0 mb-3 text-sm text-muted">{written} of {total} done. The most useful ones come first.</p>
       {sections.map((t) => {
         if (searching ? !t.found.length : t.key === 'own' && !t.sentences.length) return null;
         const shown = searching || open === t.key;

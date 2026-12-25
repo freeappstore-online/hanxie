@@ -35,7 +35,7 @@ export function Row({ s, written, note, onWrite, onHear, children }: { s: Senten
         {s.en && <span className="text-sm text-muted">{s.en}</span>}
         {note && <span className="text-sm text-muted">{note}</span>}
       </button>
-      {written && <span role="img" aria-label="Written" className="text-success"><Icon name="check" size={18} /></span>}
+      {written && <span role="img" aria-label="Done" className="text-success"><Icon name="check" size={18} /></span>}
       <IconButton name="hear" label={`Hear ${sentenceText(s)}`} onClick={onHear} />
       {children}
     </li>

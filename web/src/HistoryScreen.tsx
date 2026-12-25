@@ -15,11 +15,10 @@ function dayOf(ms: number, now = new Date()): string {
 }
 
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-/** How a sentence was passed, when that is more than writing it once. */
+/** How a sentence was passed, when that is more than once in writing. */
 export function passedNote({ n, said = 0 }: SentenceProgress): string | undefined {
-  const wrote = n - said;
-  if (!said) return n > 1 ? `Written ${times(n)}` : undefined;
-  return wrote ? `Written ${times(wrote)}, said ${times(said)}` : `Said ${times(said)}`;
+  if (!said) return n > 1 ? `Done ${times(n)}` : undefined;
+  return n > said ? `Done ${times(n)}, ${said} of them by saying it` : `Said ${times(said)}`;
 }
 
 /** Everything written or said so far. Nothing here is suggested again unless it is marked. */

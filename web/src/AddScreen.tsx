@@ -47,8 +47,14 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
         const none = chars.filter((_, i) => !strokes[i]);
         setDict(found);
         // Keep corrections already made to a sentence that did not change.
-        setDrafts(list.map((source, i) => kept.current[i]?.source === source ? { ...kept.current[i], words: withCharMeanings(kept.current[i].words, found) } : {
-          source, words: analyse(source, found), en: kept.current[i]?.en ?? '', missing: none.filter((c) => source.includes(c)),
+        // The sentence may have moved, when one before it was added or taken out.
+        const old = kept.current;
+        const same = (source: string, i: number) => (old[i]?.source === source ? old[i] : old.find((d) => d.source === source));
+        setDrafts(list.map((source, i) => {
+          const was = same(source, i);
+          if (was) return { ...was, words: withCharMeanings(was.words, found) };
+          const changed = old[i] && !list.includes(old[i].source) ? old[i] : null;
+          return { source, words: analyse(source, found), en: changed && list.length === old.length ? changed.en : '', missing: none.filter((c) => source.includes(c)) };
         }));
         setState('idle');
       } catch {

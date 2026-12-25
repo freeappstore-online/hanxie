@@ -6,6 +6,8 @@ export interface SentenceStripProps {
   steps: Step[];
   /** Characters written so far. */
   written: number;
+  /** Characters that came filled in, by step. */
+  filled: Set<number>;
   showPinyin: boolean;
   showMeaning: boolean;
   /** Show the characters before they are written. */
@@ -20,7 +22,7 @@ export interface SentenceStripProps {
 }
 
 /** The sentence word by word: pinyin on top, a box for each character, the meaning below. Tapping a word says it. */
-export function SentenceStrip({ sentence, steps, written, showPinyin, showMeaning, showHanzi, showChars, onHear, speaking, missed }: SentenceStripProps) {
+export function SentenceStrip({ sentence, steps, written, filled, showPinyin, showMeaning, showHanzi, showChars, onHear, speaking, missed }: SentenceStripProps) {
   const box = useRef<HTMLDivElement>(null);
   const now = steps[written];
   // Short sentences are shown larger where the screen has room for it.
@@ -44,7 +46,7 @@ export function SentenceStrip({ sentence, steps, written, showPinyin, showMeanin
           const chars = [...w.t];
           const current = now?.word === i;
           const mine = steps.filter((s) => s.word === i);
-          const done = !mine.length || !now || now.word > i;
+          const done = !mine.length || !now || now.word > i || filled.has(steps.indexOf(mine[0]));
           const spoken = w.py || w.t;
           const parts = showChars && w.chars?.length === chars.length ? w.chars : null;
           return (
@@ -60,7 +62,7 @@ export function SentenceStrip({ sentence, steps, written, showPinyin, showMeanin
                 <span className="flex items-start gap-0.5">
                   {chars.every(isHan) ? chars.map((c, at) => {
                     const step = steps.findIndex((s) => s.word === i && s.at === at);
-                    const shown = step < 0 || step < written;
+                    const shown = step < 0 || step < written || filled.has(step);
                     return (
                       <span key={at} className="flex flex-col items-center">
                         <span lang="zh-CN" data-shown={shown} className={`font-hanzi flex h-8 w-8 items-center justify-center rounded-sm border text-2xl leading-none ${big ? 'roomy:h-11 roomy:w-11 roomy:text-4xl' : ''} ${step === written ? 'border-2 border-accent' : shown || showHanzi ? 'border-transparent' : 'border-dashed border-line-strong'} ${shown ? '' : 'text-muted'} ${missed?.includes(`${i}:${at}`) ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}`}>

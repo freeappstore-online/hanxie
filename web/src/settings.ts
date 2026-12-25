@@ -43,6 +43,11 @@ export function useSettingDefinitions(): SettingDefinition[] {
         { value: 'faint', label: 'Faint' },
       ],
     },
+    {
+      key: 'fillAfter', label: 'Fill in words I know', type: 'select', default: '5',
+      description: 'You write only the others. Changes from the next sentence on.',
+      options: [{ value: '0', label: 'Never' }, ...[3, 5, 10, 20].map((n) => ({ value: String(n), label: `Written ${n} times` }))],
+    },
     { key: 'sayStart', label: 'Say each new sentence', type: 'toggle', default: true },
     { key: 'sayWord', label: 'Say each word once written', type: 'toggle', default: false, description: 'Off leaves it quiet while you say the words yourself.' },
     { key: 'speed', label: 'Speech speed', type: 'slider', min: 0.5, max: 1.2, step: 0.05, default: 0.85 },

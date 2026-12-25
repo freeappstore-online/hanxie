@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { LIBRARY } from './library';
-import type { Sentence } from './types';
+import { type Sentence, isHan, stepsOf } from './types';
 
 export interface SentenceProgress {
   /** Times passed, by writing it to the end or saying it right. */
@@ -16,6 +16,8 @@ export interface SentenceProgress {
 export interface Store {
   /** Clean writes in a row for each character. */
   chars: Record<string, number>;
+  /** Times each word was written, whichever sentence it was in. */
+  words: Record<string, number>;
   /** The history: every sentence written to the end. */
   sentences: Record<string, SentenceProgress>;
   /** When a sentence was skipped. It waits until the others have been suggested. */
@@ -26,14 +28,14 @@ export interface Store {
   count: number;
   own: Sentence[];
   /** The sentence on the Write screen and the characters written in it. */
-  current: { id: string; step: number; slips: Record<number, number> } | null;
+  current: { id: string; step: number; slips: Record<number, number>; /** Write every word, also the known ones. */ full?: boolean } | null;
 }
 
 const KEY = 'hanxie:v1:store';
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
-const empty = (): Store => ({ chars: {}, sentences: {}, skipped: {}, place: null, count: 0, own: [], current: null });
+const empty = (): Store => ({ chars: {}, words: {}, sentences: {}, skipped: {}, place: null, count: 0, own: [], current: null });
 
 /** The first version kept a review date instead of the day a sentence was written. */
 const REVIEW = [10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 90 * DAY];
@@ -44,6 +46,17 @@ function readProgress(saved: Record<string, Saved>): Store['sentences'] {
     const last = Number(p.last ?? (p.due ?? 0) - (REVIEW[p.level ?? 0] ?? 0)) || 0;
     return [id, { n: Number(p.n) || 1, last, ...(p.said ? { said: Number(p.said) || 1 } : {}), ...(p.again ? { again: Number(p.again) || 1 } : {}) }];
   }));
+}
+
+/** Earlier versions did not count words, so the history says how often each was written. */
+function wordsWritten(sentences: Store['sentences'], own: Sentence[]): Store['words'] {
+  const words: Store['words'] = {};
+  for (const s of [...own, ...LIBRARY]) {
+    const p = sentences[s.id];
+    const times = p ? p.n - (p.said ?? 0) : 0;
+    if (times > 0) for (const w of s.words) if (isHan([...w.t][0])) words[w.t] = (words[w.t] ?? 0) + times;
+  }
+  return words;
 }
 
 /** Written, and not marked "Suggest again". */
@@ -61,7 +74,7 @@ export function readStore(text: string | null): Store {
     let current = v.current && typeof v.current.id === 'string' && Number.isInteger(v.current.step) ? { ...v.current, slips: obj(v.current.slips, {}) } : null;
     // A written sentence that was only opened, or that the first version brought back, is not offered again.
     if (current && isWritten({ sentences }, current.id) && (current.step === 0 || !v.skipped)) current = null;
-    return { chars: obj(v.chars, {}), sentences, skipped: obj(v.skipped, {}), place: typeof v.place === 'string' ? v.place : null, count: Number(v.count) || 0, own, current };
+    return { chars: obj(v.chars, {}), words: v.words ? obj(v.words, {}) : wordsWritten(sentences, own), sentences, skipped: obj(v.skipped, {}), place: typeof v.place === 'string' ? v.place : null, count: Number(v.count) || 0, own, current };
   } catch {
     return empty();
   }
@@ -112,8 +125,8 @@ export function pickNext(s: Store, afterId: string | null): Sentence | null {
 }
 
 /** Opens a sentence on the Write screen. */
-export const openSentence = (s: Store, id: string): Partial<Store> => ({
-  current: { id, step: 0, slips: {} },
+export const openSentence = (s: Store, id: string, full = false): Partial<Store> => ({
+  current: { id, step: 0, slips: {}, ...(full ? { full } : {}) },
   place: !s.sentences[id] && LIBRARY.some((x) => x.id === id) ? id : s.place,
 });
 
@@ -154,6 +167,15 @@ export const history = (s: Store): Sentence[] =>
 export function finishChar(s: Store, char: string, slips: number): Partial<Store> {
   const before = s.chars[char] ?? 0;
   return { chars: { ...s.chars, [char]: slips === 0 ? Math.min(before + 1, 9) : Math.max(0, Math.min(before, 4) - (slips > 2 ? 2 : 1)) } };
+}
+
+/** Records one written word. */
+export const finishWord = (s: Store, word: string): Partial<Store> => ({ words: { ...s.words, [word]: (s.words[word] ?? 0) + 1 } });
+
+/** The characters that come filled in: those of words already written this many times. 0 fills in none. */
+export function filledSteps(s: Pick<Store, 'words'>, sentence: Sentence, times: number): Set<number> {
+  const known = (word: number) => times > 0 && (s.words[sentence.words[word].t] ?? 0) >= times;
+  return new Set(stepsOf(sentence).flatMap((step, i) => (known(step.word) ? [i] : [])));
 }
 
 /** How strongly to show the outline under a character: 1 at first, 0 once it is known. */

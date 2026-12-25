@@ -66,7 +66,9 @@ export async function listen({ onReady, onHeard, onEnd }: Listener): Promise<voi
   // Newer iPhones can stop hearing after the first time, unless the page has just spoken
   // (WebKit bug 321436). So from the second time on, the voice says "go ahead" first.
   if (apple() && sessions > 0) {
-    await speak('请说', { rate: 1 });
+    // Without a voice for it, listening starts all the same.
+    await Promise.race([speak('请说', { rate: 1 }), new Promise((r) => setTimeout(r, 1800))]);
+    stopSpeaking();
     if (session !== me) return;
   } else stopSpeaking();
   sessions += 1;
@@ -110,7 +112,11 @@ export function stopListening(drop = false) {
   if (drop) {
     session = null;
     was.rec?.abort();
-  } else if (was.rec) was.rec.stop();
+  } else if (was.rec) {
+    was.rec.stop();
+    // Some phones never answer a stop.
+    setTimeout(() => was.close('done'), 3000);
+  }
   else { stopSpeaking(); was.close('done'); }
 }
 
