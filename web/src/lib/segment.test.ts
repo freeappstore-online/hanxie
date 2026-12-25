@@ -19,13 +19,13 @@ describe('splitting added sentences', () => {
   it.each([
     '有 十一 个 人', '三 个 人', '几个 人', '多少 个 人', '第一 个 人', '一 百 个 人', '四十 一 个 人', '一 百 二十 一 个 人',
     '三 家 人', '这 家 人 很 好', '三 名 学生', '二十 一 号', '五十 几个 人', '两 本 书', '五 个 半 小时', '一个半 小时',
-  ])('keeps the counting character apart: %s', (want) => expect(split(want.replaceAll(' ', ''))).toBe(want));
+  ])('keeps the counting character apart: %s', (want) => expect(split(want.replace(/ /g, ''))).toBe(want));
   it.each([
     '这 是 我 个人 的 看法', '他 一个人 住', '每个人 都 来', '三 年级', '五 分钟', '十 分钟', '十分 高兴', '一会儿', '一起 去', '一家人',
     '星期一 我 去', '十一月', '三月份', '一 下雨 就 冷', '万一 下雨',
-  ])('keeps whole words whole: %s', (want) => expect(split(want.replaceAll(' ', ''))).toBe(want));
+  ])('keeps whole words whole: %s', (want) => expect(split(want.replace(/ /g, ''))).toBe(want));
   it.each(['你 好 一点 了 吗', '请 把 门 关上', '我 去 学校', '今天 几 号', '我 不 想 去', '他 不 会 来', '我 到 了', '他 学 得 很 好'])(
-    'prefers the plain words to a rare one: %s', (want) => expect(split(want.replaceAll(' ', ''))).toBe(want));
+    'prefers the plain words to a rare one: %s', (want) => expect(split(want.replace(/ /g, ''))).toBe(want));
   it('separates digits and Latin letters from the Chinese after them', () => {
     expect(split('我有3个苹果。')).toBe('我 有 3 个 苹果');
     expect(split('11个人')).toBe('11 个 人');
