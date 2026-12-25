@@ -1,0 +1,71 @@
+import { useLayoutEffect, useRef } from 'react';
+import { type Sentence, type Step, isHan } from './lib/types';
+
+export interface SentenceStripProps {
+  sentence: Sentence;
+  steps: Step[];
+  /** Characters written so far. */
+  written: number;
+  showPinyin: boolean;
+  showMeaning: boolean;
+  onHear: (word: number) => void;
+  /** The word being read aloud. */
+  speaking?: number | null;
+}
+
+/** The sentence word by word: pinyin on top, a box for each character, the meaning below. Tapping a word says it. */
+export function SentenceStrip({ sentence, steps, written, showPinyin, showMeaning, onHear, speaking }: SentenceStripProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const now = steps[written];
+  // Short sentences are shown larger where the screen has room for it.
+  const big = steps.length <= 8;
+
+  // Long sentences scroll inside the strip; the word being written stays in view.
+  useLayoutEffect(() => {
+    const el = box.current;
+    const word = el?.querySelector<HTMLElement>('[data-current="true"]');
+    if (!el || !word) return;
+    const top = word.offsetTop - (el.clientHeight - word.offsetHeight) / 2;
+    el.scrollTo({ top: Math.max(0, top) });
+  }, [now?.word, sentence.id]);
+
+  return (
+    <div ref={box} className="relative min-h-0 overflow-y-auto overscroll-contain">
+      <div className="flex min-h-full flex-wrap content-center justify-center gap-x-1 gap-y-1">
+        {sentence.words.map((w, i) => {
+          const chars = [...w.t];
+          const current = now?.word === i;
+          const mine = steps.filter((s) => s.word === i);
+          const done = !mine.length || !now || now.word > i;
+          const spoken = w.py || w.t;
+          return (
+            <span key={i} className="flex items-stretch">
+              <button
+                type="button"
+                data-current={current}
+                onClick={() => onHear(i)}
+                aria-label={`Hear ${spoken}${w.gloss && (showMeaning || done) ? `, ${w.gloss}` : ''}`}
+                className={`flex min-h-11 min-w-11 flex-col items-center rounded-md border-0 px-1 py-0.5 text-ink ${current ? 'bg-accent-soft' : 'bg-transparent'} ${speaking === i ? 'outline-2 outline-accent' : ''}`}
+              >
+                <span className={`whitespace-nowrap text-base font-bold leading-snug text-accent-deep ${big ? 'roomy:text-xl' : ''}`}>{showPinyin || done ? w.py || '\u00a0' : '• • •'}</span>
+                <span className="flex gap-0.5" lang="zh-CN">
+                  {chars.every(isHan) ? chars.map((c, at) => {
+                    const step = steps.findIndex((s) => s.word === i && s.at === at);
+                    const shown = step < 0 || step < written;
+                    return (
+                      <span key={at} data-shown={shown} className={`font-hanzi flex h-8 w-8 items-center justify-center rounded-sm border text-2xl leading-none ${big ? 'roomy:h-11 roomy:w-11 roomy:text-4xl' : ''} ${step === written ? 'border-2 border-accent' : shown ? 'border-transparent' : 'border-dashed border-line-strong'}`}>
+                        {shown ? c : ''}
+                      </span>
+                    );
+                  }) : <span className="flex h-8 items-center text-xl">{w.t}</span>}
+                </span>
+                <span className={`max-w-32 text-balance text-xs leading-tight text-muted ${big ? 'roomy:text-sm' : ''}`}>{showMeaning || done ? w.gloss : '?'}</span>
+              </button>
+              {w.after && <span className="self-center pb-1 text-xl" lang="zh-CN">{w.after}</span>}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

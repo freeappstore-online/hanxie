@@ -1,0 +1,19 @@
+import { LIBRARY } from './lib/library';
+
+const link = 'font-semibold text-accent-deep underline';
+
+export function About() {
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <p className="m-0">Hanxie teaches you to write whole Chinese sentences by hand, stroke by stroke, with no keyboard. It has {LIBRARY.length} sentences, and you can add your own.</p>
+      <p className="m-0">Pinyin shows 不 and 一 with the tone you say in the sentence (bú shì, yíge). Other tones are written as in a dictionary, so nǐhǎo is said níhǎo.</p>
+      <p className="m-0">The voice is your phone’s own Mandarin voice. Your progress, sentences and recordings stay on this device, and a recording is gone once you leave the sentence.</p>
+      <p className="m-0">
+        Strokes: <a className={link} href="https://github.com/chanind/hanzi-writer-data" target="_blank" rel="noreferrer">hanzi-writer-data</a> from Make Me a Hanzi, made from Arphic fonts (Arphic Public License), drawn with <a className={link} href="https://hanziwriter.org" target="_blank" rel="noreferrer">Hanzi Writer</a> (MIT).
+        Words in added sentences: shortened from <a className={link} href="https://cc-cedict.org" target="_blank" rel="noreferrer">CC-CEDICT</a> (<a className={link} href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>).
+        <a className={`${link} ml-1`} href="/licences.txt" target="_blank" rel="noreferrer">Licences</a>
+      </p>
+      <p className="m-0">Free on <a className={link} href="https://freeappstore.online/apps/hanxie" target="_blank" rel="noreferrer">FreeAppStore</a>.</p>
+    </div>
+  );
+}

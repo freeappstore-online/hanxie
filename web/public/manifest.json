@@ -1,14 +1,22 @@
 {
-  "name": "hanxie",
-  "short_name": "hanxie",
+  "name": "Hanxie",
+  "short_name": "Hanxie",
+  "description": "Write whole Chinese sentences by hand, with pinyin and the meaning of each word.",
+  "lang": "en",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#fbfaf7",
+  "theme_color": "#0f766e",
   "orientation": "any",
   "id": "/",
   "scope": "/",
   "min_viewport_width": 320,
+  "permissions": [
+    {
+      "name": "microphone",
+      "reason": "Record yourself saying a sentence and compare it with the voice. Recordings stay on your device."
+    }
+  ],
   "icons": [
     {
       "src": "/pwa-192x192.png",

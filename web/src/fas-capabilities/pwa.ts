@@ -1,5 +1,7 @@
-// Import this module once from the browser entry point after installing SDK >=0.16.39.
 import { startPwa } from '@freeappstore/sdk/pwa';
-// The production worker is absent during Vite development. Use build + preview for PWA QA.
+import { getStore } from '../lib/progress';
+import { isRecording } from '../lib/recorder';
+
 export const pwa = startPwa({ enabled: import.meta.env.PROD });
-// pwa.addBusyGuard(() => dirtyForm || recorder.state === 'recording');
+// An update waits while a sentence is half written or a recording runs.
+pwa.addBusyGuard(() => isRecording() || (location.pathname === '/' && (getStore().current?.step ?? 0) > 0));
