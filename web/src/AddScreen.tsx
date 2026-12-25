@@ -4,7 +4,7 @@ import { Button } from './Button';
 import { type Dict, loadDict, loadStrokes } from './lib/data';
 import { firstTone, withToneChanges } from './lib/pinyin';
 import { forgetSentence, update } from './lib/progress';
-import { MAX_SENTENCE, analyse, explain, readingsOf, splitSentences } from './lib/segment';
+import { MAX_SENTENCE, analyse, explain, readingsOf, splitSentences, withCharMeanings } from './lib/segment';
 import { speak } from './lib/speech';
 import { type Sentence, type Word, isHan, sentenceText } from './lib/types';
 import { useSpeechSettings } from './settings';
@@ -47,7 +47,7 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
         const none = chars.filter((_, i) => !strokes[i]);
         setDict(found);
         // Keep corrections already made to a sentence that did not change.
-        setDrafts(list.map((source, i) => kept.current[i]?.source === source ? kept.current[i] : {
+        setDrafts(list.map((source, i) => kept.current[i]?.source === source ? { ...kept.current[i], words: withCharMeanings(kept.current[i].words, found) } : {
           source, words: analyse(source, found), en: kept.current[i]?.en ?? '', missing: none.filter((c) => source.includes(c)),
         }));
         setState('idle');
@@ -164,7 +164,7 @@ const baseWords = (words: Word[]): Word[] => words.map((w) => {
 
 interface WordEditorProps {
   word: Word;
-  readings: { py: string; gloss: string }[];
+  readings: { py: string; gloss: string; chars?: string[] }[];
   canJoin: boolean;
   onHear: () => void;
   onSave: (w: Word) => void;
@@ -175,18 +175,26 @@ interface WordEditorProps {
 function WordEditor({ word, readings, canJoin, onHear, onSave, onSplit, onJoin }: WordEditorProps) {
   const [py, setPy] = useState(word.py);
   const [gloss, setGloss] = useState(word.gloss);
+  const [chars, setChars] = useState(word.chars);
   const field = 'mt-1 box-border min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-ink';
   return (
-    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSave({ ...word, py: py.trim(), gloss: gloss.trim() }); }}>
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSave({ ...word, py: py.trim(), gloss: gloss.trim(), ...(chars ? { chars: chars.map((c) => c.trim()) } : {}) }); }}>
       {readings.length > 1 && (
         <div role="group" aria-label="Readings" className="flex flex-wrap gap-2">
           {readings.map((r) => (
-            <Button key={r.py} aria-pressed={r.py === py} className={r.py === py ? 'border-accent bg-accent-soft' : ''} onClick={() => { setPy(r.py); setGloss(r.gloss); }}>{r.py}</Button>
+            <Button key={r.py} aria-pressed={r.py === py} className={r.py === py ? 'border-accent bg-accent-soft' : ''} onClick={() => { setPy(r.py); setGloss(r.gloss); setChars(r.chars); }}>{r.py}</Button>
           ))}
         </div>
       )}
       <label className="text-sm font-bold">Pinyin<input value={py} onChange={(e) => setPy(e.target.value)} autoCapitalize="off" autoCorrect="off" className={field} /></label>
       <label className="text-sm font-bold">Meaning here<input value={gloss} onChange={(e) => setGloss(e.target.value)} className={field} /></label>
+      {chars && (
+        <div role="group" aria-label="Each character" className="grid grid-cols-2 gap-2">
+          {[...word.t].map((c, i) => (
+            <label key={i} className="text-sm font-bold"><span lang="zh-CN" className="font-hanzi text-xl">{c}</span> alone<input value={chars[i] ?? ''} onChange={(e) => setChars(chars.map((x, at) => (at === i ? e.target.value : x)))} className={field} /></label>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button look="main" type="submit">Done</Button>
         <Button onClick={onHear}>Hear</Button>

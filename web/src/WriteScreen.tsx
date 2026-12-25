@@ -7,10 +7,10 @@ import { Icon, type IconName } from './icons';
 import { finishChar, finishSentence, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
 import { type Recording, canRecord, cancelRecording, play, startRecording, stopPlayback, stopRecording } from './lib/recorder';
 import { speak, stopSpeaking } from './lib/speech';
+import { loadDict } from './lib/data';
+import { lacksCharMeanings, withCharMeanings } from './lib/segment';
 import { type Sentence, sentenceText, stepsOf } from './lib/types';
 import { PRECISION, useSpeechSettings } from './settings';
-
-const NEXT_AFTER = 6;
 
 export function startSentence(id: string) {
   update((s) => openSentence(s, id));
@@ -57,7 +57,8 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
   );
 }
 
-function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: () => void }) {
+function Practice({ sentence: opened, onNext, onSkip, onAgain }: { sentence: Sentence; onNext: () => void; onSkip: () => void; onAgain: () => void }) {
+  const [sentence, setSentence] = useState(opened);
   const steps = useMemo(() => stepsOf(sentence), [sentence]);
   const text = sentenceText(sentence);
   const [saved] = useState(() => { const c = getStore().current; return c?.id === sentence.id ? c : null; });
@@ -67,11 +68,12 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
   const [recording, setRecording] = useState(false);
   const [mine, setMine] = useState<Recording | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
-  const [countdown, setCountdown] = useState<number | null>(null);
   const board = useRef<BoardHandle>(null);
   const toast = useToast();
   const fail = (message: string) => toast.show(message, { variant: 'error' });
   const alive = useRef(true);
+  const recordingNow = useRef(false);
+  recordingNow.current = recording;
 
   const { rate, voice } = useSpeechSettings();
   const [pinyin] = useSetting<string>('pinyin');
@@ -82,6 +84,7 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
   const [guides] = useSetting<string>('guides');
   const [sayStart] = useSetting<boolean>('sayStart');
   const [sayWord] = useSetting<boolean>('sayWord');
+  const [charMeaning] = useSetting<boolean>('charMeaning');
   const [autoNext] = useSetting<boolean>('autoNext');
 
   const say = useCallback(async (what: string, opts: { slow?: boolean; quiet?: boolean } = {}) => {
@@ -103,17 +106,24 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
     // Only when the sentence opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Sentences added before characters had their own meanings get them now, if the dictionary can load.
+  useEffect(() => {
+    if (!opened.own || !opened.words.some(lacksCharMeanings)) return;
+    loadDict([...new Set(opened.words.filter(lacksCharMeanings).flatMap((w) => [...w.t]))]).then((dict) => {
+      const full = { ...opened, words: withCharMeanings(opened.words, dict) };
+      update((s) => ({ own: s.own.map((x) => (x.id === opened.id && x.words === opened.words ? full : x)) }));
+      if (alive.current) setSentence(full);
+    }).catch(() => {});
+  }, [opened]);
   useEffect(() => () => { if (mine) URL.revokeObjectURL(mine.url); }, [mine]);
 
   const hearWord = (i: number) => {
-    setCountdown(null);
     stopPlayback();
     const w = sentence.words[i];
     setSpeaking(i);
     void say(w.say || w.t).then(() => { if (alive.current) setSpeaking((s) => (s === i ? null : s)); });
   };
   const hearAll = (slow = false) => {
-    setCountdown(null);
     stopPlayback();
     void say(text, { slow });
   };
@@ -135,27 +145,21 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
     update((s) => finishSentence(s, sentence.id));
     setTimeout(() => {
       if (!alive.current) return;
+      // Straight on, unless that would cut off a recording that is still running.
+      if (autoNext && !recordingNow.current) return onNext();
       setWritten(next);
       setFinished(true);
-      void say(text, { quiet: true }).then((r) => { if (alive.current && autoNext && r !== 'stopped') setCountdown(NEXT_AFTER); });
+      if (!recordingNow.current) void say(text, { quiet: true });
     }, 520);
   };
 
-  useEffect(() => {
-    if (countdown === null) return;
-    const t = setTimeout(() => (countdown <= 1 ? onNext() : setCountdown(countdown - 1)), 1000);
-    return () => clearTimeout(t);
-  }, [countdown, onNext]);
-
   const compare = async (rec: Recording) => {
-    setCountdown(null);
     stopPlayback();
     const r = await say(text, { quiet: true });
     if (r === 'stopped' || !alive.current) return;
     if (!(await play(rec)) && alive.current) toast.show('Tap You to hear your recording.');
   };
   const record = async () => {
-    setCountdown(null);
     if (recording) return stopRecording();
     stopSpeaking();
     stopPlayback();
@@ -175,7 +179,6 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
     }
   };
   const restart = () => {
-    setCountdown(null);
     if (written === 0) return board.current?.restart();
     onAgain();
   };
@@ -194,13 +197,13 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
   return (
     <div className="absolute inset-0 flex flex-col gap-2 px-3 pt-1 pb-3 short:flex-row-reverse short:gap-3" data-finished={finished}>
       <div className="flex max-h-[62%] min-h-0 shrink-0 flex-col gap-1.5 short:max-h-none short:flex-1 short:justify-center">
-        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} onHear={hearWord} speaking={speaking} />
+        <SentenceStrip sentence={sentence} steps={steps} written={finished ? steps.length : written} showPinyin={pinyin !== 'after' || finished} showMeaning={meaning !== 'after' || finished} showChars={charMeaning} onHear={hearWord} speaking={speaking} />
         {sentence.en && <p className="m-0 shrink-0 text-center text-base leading-snug">{sentence.en}</p>}
         {mine && !recording && (
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-2" role="group" aria-label="Compare your recording">
             <Button onClick={() => void compare(mine)}><Icon name="play" size={18} />Both</Button>
             <Button onClick={() => hearAll()}>Voice</Button>
-            <Button onClick={() => { setCountdown(null); stopSpeaking(); void play(mine); }}>You</Button>
+            <Button onClick={() => { stopSpeaking(); void play(mine); }}>You</Button>
           </div>
         )}
         <div className="flex shrink-0 justify-center gap-[min(0.25rem,1vw)]" role="toolbar" aria-label="Sentence">
@@ -218,9 +221,8 @@ function Practice({ sentence, onNext, onSkip, onAgain }: { sentence: Sentence; o
           {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="font-hanzi text-xl">{slipped.join(' ')}</span></p>}
           <p className="m-0 text-base text-muted">Now say the whole sentence aloud.</p>
           <Button look="main" className="min-w-44" onClick={onNext}>
-            Next sentence{countdown !== null && <span aria-hidden="true" className="tabular-nums">({countdown})</span>}
+            Next sentence
           </Button>
-          {countdown !== null && <Button onClick={() => setCountdown(null)}>Stay here</Button>}
         </div>
       ) : (
         <Board ref={board} char={step.char} turn={`${sentence.id}:${written}`} outline={strength} leniency={leniency} hintAfter={hintAfter} guides={guides} onDone={charDone} />

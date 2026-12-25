@@ -1,5 +1,5 @@
 import type { Dict } from './data';
-import { KNOWN } from './library';
+import { KNOWN, NO_MEANING, charMeaning, partsOf } from './library';
 import { wordPinyin } from './pinyin';
 import { type Word, isHan } from './types';
 
@@ -17,14 +17,27 @@ export function explain(t: string, dict: Dict): Word {
   if (t === '一') return { t, py: 'yī', gloss: 'one', after: '' };
   if (known) return { ...known };
   const first = dict.get(t)?.[0];
-  if (first) return { t, py: wordPinyin(t, first[0]), gloss: first[1], after: '' };
-  return { t, py: '', gloss: '', after: '' };
+  const chars = partsOf(t, first?.[0], dict);
+  // A character on its own is a word whose meaning is the character's.
+  const own = first && [...t].length === 1 && charMeaning(t, first[0], dict);
+  return { t, py: first ? wordPinyin(t, first[0]) : '', gloss: own && own !== NO_MEANING ? own : first?.[1] ?? '', after: '', ...(chars ? { chars } : {}) };
 }
 
+/** Adds what each character means to words saved without it. */
+export function withCharMeanings(words: Word[], dict: Dict): Word[] {
+  return words.map((w) => {
+    if (w.chars) return w;
+    const entries = dict.get(w.t) ?? [];
+    const chars = partsOf(w.t, (entries.find(([n]) => wordPinyin(w.t, n) === w.py) ?? entries[0])?.[0], dict);
+    return chars ? { ...w, chars } : w;
+  });
+}
+export const lacksCharMeanings = (w: Word) => !w.chars && [...w.t].length > 1 && [...w.t].every(isHan);
+
 /** Every reading the dictionary has, for the word editor. */
-export function readingsOf(t: string, dict: Dict): { py: string; gloss: string }[] {
-  const list = [explain(t, dict), ...(dict.get(t) ?? []).map(([n, gloss]) => ({ py: wordPinyin(t, n), gloss }))];
-  return list.filter((r, i) => r.py && list.findIndex((o) => o.py === r.py) === i).map(({ py, gloss }) => ({ py, gloss }));
+export function readingsOf(t: string, dict: Dict): Pick<Word, 'py' | 'gloss' | 'chars'>[] {
+  const list = [explain(t, dict), ...(dict.get(t) ?? []).map(([n, gloss]) => ({ py: wordPinyin(t, n), gloss, chars: partsOf(t, n, dict) }))];
+  return list.filter((r, i) => r.py && list.findIndex((o) => o.py === r.py) === i).map(({ py, gloss, chars }) => ({ py, gloss, chars }));
 }
 
 /** Fewest words wins; between equal splits, words from the library win. */

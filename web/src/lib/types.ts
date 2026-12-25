@@ -6,6 +6,8 @@ export interface Word {
   py: string;
   /** What the word means in this sentence. */
   gloss: string;
+  /** In a word of several characters: what each of them means by itself. */
+  chars?: string[];
   /** Punctuation that follows the word. */
   after: string;
   /** Text to read aloud when the word's own characters would be read differently on their own. */

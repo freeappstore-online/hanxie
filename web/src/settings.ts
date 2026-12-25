@@ -11,7 +11,8 @@ export function useSettingDefinitions(): SettingDefinition[] {
   const voices = useVoices();
   return useMemo(() => [
     { key: 'pinyin', label: 'Show pinyin', type: 'select', options: SHOW, default: 'always' },
-    { key: 'meaning', label: 'Show word meanings', type: 'select', options: SHOW, default: 'always' },
+    { key: 'meaning', label: 'Show meanings', type: 'select', options: SHOW, default: 'always' },
+    { key: 'charMeaning', label: 'Meaning of each character', type: 'toggle', default: true, description: 'Under every character, as well as the meaning of the whole word.' },
     {
       key: 'outline', label: 'Character outline', type: 'select', default: 'fade',
       description: 'The grey character you write over.',
@@ -47,7 +48,7 @@ export function useSettingDefinitions(): SettingDefinition[] {
     ...(voices.length > 1
       ? [{ key: 'voice', label: 'Voice', type: 'select', default: '', options: [{ value: '', label: 'Best on this phone' }, ...voices.map((v) => ({ value: v.voiceURI, label: `${v.name} (${v.lang})` }))] } satisfies SettingDefinition]
       : []),
-    { key: 'autoNext', label: 'Go to the next sentence by itself', type: 'toggle', default: true },
+    { key: 'autoNext', label: 'Go straight to the next sentence', type: 'toggle', default: true, description: 'Off stops after each sentence, to show slips and let you say it again.' },
   ], [voices]);
 }
 
