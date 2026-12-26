@@ -1,5 +1,6 @@
 // Listening with the recognizer that was downloaded to the phone. No sound leaves it.
 import type { FromEar, ToEar } from './ear.worker';
+import { meter } from './level';
 import { voiceStep } from './voice';
 
 let worker: Worker | null = null;
@@ -64,6 +65,8 @@ export interface EarEvents {
 export interface Ear {
   /** The loudest sound so far, from 0 to 1. */
   peak: () => number;
+  /** How loud it is right now, from 0 to 1. */
+  level: () => number;
   /** Takes the last words and ends. */
   finish: () => void;
   /** Ends at once. */
@@ -77,12 +80,14 @@ export function openEar({ long, onOpen, onReady, onWords, onDone, onFail }: EarE
   let loudest = 0;
   let stream: MediaStream | null = null;
   let audio: AudioContext | null = null;
+  let level = () => 0;
   /** Gives the microphone back, so the phone plays sound normally again. */
   const mute = () => {
     stream?.getTracks().forEach((t) => t.stop());
     stream = null;
     void audio?.close().catch(() => undefined);
     audio = null;
+    level = () => 0;
   };
   const end = () => {
     if (over) return false;
@@ -118,7 +123,9 @@ export function openEar({ long, onOpen, onReady, onWords, onDone, onFail }: EarE
     };
     const silent = ctx.createGain();
     silent.gain.value = 0;
-    ctx.createMediaStreamSource(got).connect(tap).connect(silent).connect(ctx.destination);
+    const measure = meter(ctx);
+    level = measure.level;
+    ctx.createMediaStreamSource(got).connect(measure.node).connect(tap).connect(silent).connect(ctx.destination);
     if (ctx.state !== 'running') void ctx.resume();
     onOpen();
     if (ready) onReady();
@@ -130,6 +137,7 @@ export function openEar({ long, onOpen, onReady, onWords, onDone, onFail }: EarE
 
   return {
     peak: () => loudest,
+    level: () => level(),
     finish: () => { mute(); send({ type: 'finish', id }); },
     drop: () => { if (end()) send({ type: 'drop' }); },
   };

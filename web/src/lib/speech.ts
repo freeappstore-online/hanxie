@@ -50,7 +50,7 @@ export function stopSpeaking() {
   if (synth && (synth.speaking || synth.pending)) synth.cancel();
 }
 
-export function speak(text: string, { rate = 0.85, voice = '' }: { rate?: number; voice?: string } = {}): Promise<SpeakResult> {
+export function speak(text: string, { rate = 0.85, voice = '', volume = 1 }: { rate?: number; voice?: string; volume?: number } = {}): Promise<SpeakResult> {
   if (!synth) return Promise.resolve('failed');
   readVoices();
   const busy = synth.speaking || synth.pending;
@@ -61,6 +61,7 @@ export function speak(text: string, { rate = 0.85, voice = '' }: { rate?: number
     if (chosen) utterance.voice = chosen;
     utterance.lang = chosen?.lang.replace('_', '-') ?? 'zh-CN';
     utterance.rate = rate;
+    utterance.volume = volume;
     let timer = 0;
     const me = {
       utterance,

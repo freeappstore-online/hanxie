@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSetting } from '@freeappstore/sdk/ui';
 import { Button, RoundButton } from './Button';
 import { SentenceStrip } from './SentenceStrip';
+import { MicButton } from './MicButton';
 import { Icon } from './icons';
 import { warmEar } from './lib/ear';
 import { finishSaying, findSentence, getStore, history, openToSay, pickNext, skipSaying, suggestAgain, update } from './lib/progress';
@@ -100,7 +101,7 @@ function Practice({ sentence: opened, onNext }: { sentence: Sentence; onNext: ()
                 : <RoundButton icon="skip" name="Skip this sentence" onClick={() => { if (!passed.current) update((s) => skipSaying(s, opened.id)); onNext(); }} />}</span>
               {said
                 ? <RoundButton large icon="check" name="That’s right" onClick={() => {}} />
-                : <RoundButton large icon={mic === 'off' ? 'mic' : 'stop'} name={mic === 'off' ? 'Say the sentence to pass it' : 'Stop listening'} on={mic !== 'off'} onClick={saying.toggle} />}
+                : <MicButton large mic={mic} onClick={saying.toggle} />}
             </>
           )}
       </div>

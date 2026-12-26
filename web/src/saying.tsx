@@ -285,8 +285,8 @@ export function HeardLine({ saying: { mic, heard, problem, slow, saidRight }, cl
   return (
     <p role="status" data-said={saidRight} className={`m-0 leading-snug ${className} ${saidRight ? 'font-semibold text-accent-deep' : 'text-ink'}`}>
       {saidRight ? <span className="mr-2 inline-flex items-center gap-1 align-middle"><Icon name="check" size={18} />That’s right!</span>
-        : problem || (mic === 'opening' ? (slow ? 'Still opening. If your phone asks, allow the microphone and speech recognition.' : 'Opening the microphone…')
-          : mic === 'on' && !heard ? (slow ? 'Listening, but no words yet. Say it a little louder.' : 'Listening. Say the sentence')
+        : problem || (mic === 'opening' ? (slow ? 'Still opening. If your phone asks, allow the microphone and speech recognition.' : <span className="sr-only">Opening the microphone</span>)
+          : mic === 'on' && !heard ? (slow ? 'No words yet. Say it a little louder.' : <span className="sr-only">Microphone on</span>)
             : mic === 'off' && heard ? (heard.verdict ? 'Not quite. ' : 'Tap the microphone to go on. ') : '')}
       {heard && !problem && (
         <span className="text-muted">Heard: <span lang="zh-CN" data-heard className="t-zh text-[calc(1.5rem*var(--zh-size))] font-normal leading-tight text-ink">

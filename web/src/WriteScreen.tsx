@@ -3,6 +3,7 @@ import { useSetting } from '@freeappstore/sdk/ui';
 import { Board } from './Board';
 import { SentenceStrip } from './SentenceStrip';
 import { Button, RoundButton } from './Button';
+import { MicButton } from './MicButton';
 import { Icon } from './icons';
 import { filledSteps, finishChar, finishSentence, finishWord, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
 import { isListening } from './lib/listen';
@@ -104,7 +105,9 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
       setFinished(true);
     },
   });
-  const { mic, heard, problem, saidRight } = saying;
+  const { mic, heard, problem, slow, saidRight } = saying;
+  // The button shows that the microphone is on; the translation makes room only for something to read.
+  const telling = !!(heard || problem || saidRight || (slow && mic !== 'off'));
 
   const charDone = (count: number | null) => {
     const step = steps[written];
@@ -163,11 +166,11 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
         <div className="flex min-h-[48px] shrink-0 items-center gap-2.5">
           <div className="flex shrink-0 gap-[8px]" role="toolbar" aria-label="Sentence">
             {!finished && <RoundButton icon="skip" name="Skip this sentence" onClick={onSkip} />}
-            <RoundButton icon={mic === 'off' ? 'mic' : 'stop'} name={mic === 'off' ? 'Say the sentence to pass it' : 'Stop listening'} on={mic !== 'off'} onClick={saying.toggle} />
+            <MicButton mic={mic} onClick={saying.toggle} />
           </div>
           <div ref={heardBox} className="max-h-[24vh] min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
-            {sentence.en && <p data-en className={`t-en m-0 text-[calc(1rem*var(--en-size))] leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
-            {(mic !== 'off' || heard || problem) && (
+            {sentence.en && <p data-en className={`t-en m-0 text-[calc(1rem*var(--en-size))] leading-snug ${telling ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
+            {(mic !== 'off' || telling) && (
               <HeardLine saying={saying} />
             )}
           </div>

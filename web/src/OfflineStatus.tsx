@@ -33,7 +33,7 @@ export function VoiceDownload() {
   const { step, done } = useVoiceFiles();
   const text = {
     checking: 'Checking what is on this phone…',
-    none: `Hanxie can recognize what you say on the phone itself, with no connection. The download is about ${VOICE_MB} MB.`,
+    none: `Hanxie can recognize what you say on the phone itself, with no connection, and show on the microphone how your voice comes in. The download is about ${VOICE_MB} MB.`,
     loading: `Downloading: ${done}% of about ${VOICE_MB} MB. You can keep using Hanxie, but keep it open.`,
     ready: 'Ready. What you say is recognized on this phone, with no connection. The sound never leaves it.',
     stopped: 'The download stopped. Check your connection, then try again.',

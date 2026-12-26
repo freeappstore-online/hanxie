@@ -17,9 +17,9 @@ export function Button({ look = 'plain', className = '', ...props }: ButtonHTMLA
   );
 }
 
-export function RoundButton({ icon, name, on, large, onClick }: { icon: IconName; name: string; on?: boolean; large?: boolean; onClick: () => void }) {
+export function RoundButton({ icon, name, large, onClick }: { icon: IconName; name: string; large?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`flex shrink-0 items-center justify-center rounded-full border ${large ? 'h-[80px] w-[80px] short:h-[64px] short:w-[64px]' : 'h-[48px] w-[48px]'} ${on ? 'border-danger bg-danger text-paper' : large ? 'border-accent bg-accent text-paper' : 'border-line-strong bg-panel text-ink'}`} aria-label={name} title={name} onClick={onClick}>
+    <button type="button" className={`flex shrink-0 items-center justify-center rounded-full border ${large ? 'h-[80px] w-[80px] short:h-[64px] short:w-[64px]' : 'h-[48px] w-[48px]'} ${large ? 'border-accent bg-accent text-paper' : 'border-line-strong bg-panel text-ink'}`} aria-label={name} title={name} onClick={onClick}>
       <Icon name={icon} size={large ? 36 : 22} />
     </button>
   );

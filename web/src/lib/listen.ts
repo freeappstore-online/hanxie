@@ -1,6 +1,7 @@
 // Listens for Mandarin: with the recognizer downloaded to the phone where there is
 // one, and otherwise with the browser's own speech recognition (Web Speech API).
 import { type Ear, hasEar, openEar } from './ear';
+import { type Meter, openMeter } from './level';
 import { speak, stopSpeaking } from './speech';
 
 interface Alternative { transcript: string }
@@ -25,9 +26,20 @@ const ENDS: Record<string, ListenEnd> = {
   'no-speech': 'silent', aborted: 'silent', 'not-allowed': 'denied', 'service-not-allowed': 'off', 'audio-capture': 'busy', network: 'network', 'language-not-supported': 'language',
 };
 
-interface Session { long: boolean; rec: Recognizer | null; ear: Ear | null; over: Promise<void>; close: (why: ListenEnd) => void }
+interface Session { long: boolean; rec: Recognizer | null; ear: Ear | null; meter: Meter | null; over: Promise<void>; close: (why: ListenEnd) => void }
 let session: Session | null = null;
 export const isListening = () => !!session;
+
+/** How loud the microphone's sound is right now, from 0 to 1. Null where the browser keeps the sound to itself, undefined when nothing listens. */
+export const soundLevel = (): number | null | undefined => (session ? (session.ear ?? session.meter)?.level() ?? null : undefined);
+let sign = 0;
+/** When the browser last reported sound or words. */
+export const lastSign = () => sign;
+/**
+ * Whether the page may measure the microphone while the browser's own recognition uses it. On a phone
+ * they take it from each other: one of them then gets silence. In Safari that is not certain either.
+ */
+const canShare = () => !apple() && !/Android/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);
 
 export interface Listener {
   /** Keep listening through pauses, for a sentence said word by word. */
@@ -63,10 +75,12 @@ export async function listen({ long = false, onReady, onSlow, onHeard, onEnd }: 
     long,
     rec: null,
     ear: null,
+    meter: null,
     over: new Promise<void>((r) => { resolve = r; }),
     close: (why) => {
       if (session !== me) return;
       session = null;
+      me.meter?.stop();
       clear();
       onEnd(why);
       resolve();
@@ -123,9 +137,10 @@ export async function listen({ long = false, onReady, onSlow, onHeard, onEnd }: 
     if (phone) {
       // On iOS 26 and 27 recognition hears once, and after that the microphone opens but nothing
       // comes through, even when the page is loaded again, until the browser is closed fully
-      // (WebKit bug 321436). It hears again when the page has just spoken, so the voice says
-      // "go ahead" every time. It has to finish by itself: cutting it off brings the fault back.
-      const cue = await Promise.race([speak('请说', { rate: 1 }), pause(4500)]);
+      // (WebKit bug 321436). It hears again when the page has just spoken, so the voice says a word
+      // every time, with its volume at nothing: the phone's sound still changes hands, and nobody
+      // hears it. It has to finish by itself: cutting it off brings the fault back.
+      const cue = await Promise.race([speak('请说', { rate: 1, volume: 0 }), pause(4500)]);
       if (session !== me) return;
       if (!cue) stopSpeaking();
     } else stopSpeaking();
@@ -157,17 +172,19 @@ export async function listen({ long = false, onReady, onSlow, onHeard, onEnd }: 
       opened = Date.now();
       clear();
       onReady();
+      if (canShare() && !me.meter) openMeter().then((m) => { if (session === me && !me.meter) me.meter = m; else m.stop(); }).catch(() => undefined);
       after(4500, () => onSlow('quiet'));
       // Some phones open the microphone and then never answer.
       if (phone && !again) after(8000, () => (sound ? after(5000, () => giveUp(nothing())) : retry()));
       else after(phone ? 9000 : 12_000, () => (sound ? after(5000, () => giveUp(nothing())) : giveUp(nothing())));
     };
-    rec.onsoundstart = rec.onspeechstart = () => { sound = true; };
+    rec.onsoundstart = rec.onspeechstart = () => { sound = true; sign = Date.now(); };
     rec.onresult = (e) => {
       if (!mine()) return;
       const versions = versionsOf(e.results);
       if (!versions.length) return;
       heard = true;
+      sign = Date.now();
       clear();
       after(long ? 15_000 : 8000, () => giveUp(long ? 'silent' : 'done'));
       onHeard(versions);
@@ -199,6 +216,7 @@ export function stopListening(drop = false) {
   if (!was) return;
   if (drop) {
     session = null;
+    was.meter?.stop();
     was.rec?.abort();
     was.ear?.drop();
   } else if (was.ear) {
