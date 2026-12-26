@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { loadDict } from './lib/data';
 import { type ListenEnd, canListen, finishListening, isListening, listen, stopListening } from './lib/listen';
 import { type Judged, type Piece, judge, pieces } from './lib/match';
+import { voiceStep } from './lib/voice';
 import { withToneChanges } from './lib/pinyin';
 import { update } from './lib/progress';
 import { lacksCharMeanings, needsResplit, withCharMeanings } from './lib/segment';
@@ -75,7 +76,7 @@ export function useVoice(sentence: Sentence, atStart: boolean) {
 const PROBLEMS: Record<Exclude<ListenEnd, 'done'>, string> = {
   silent: 'No words were heard. Tap the microphone and say the sentence a little louder.',
   deaf: 'No sound is reaching Hanxie. End any call, then close Hanxie fully (swipe it away) and open it again.',
-  unclear: 'There was sound, but no words were recognized. Check your connection, then tap the microphone and try again.',
+  unclear: 'There was sound, but no words were recognized. Tap the microphone and try again.',
   stuck: 'The microphone didn’t open. End any call, then close Hanxie fully (swipe it away) and open it again.',
   busy: 'The microphone can’t be used right now. End any call or recording, then try again.',
   denied: 'The microphone is off for this app. Allow it in your browser’s settings to say the sentence.',
@@ -83,9 +84,12 @@ const PROBLEMS: Record<Exclude<ListenEnd, 'done'>, string> = {
   network: 'The browser’s speech service can’t be reached right now.',
   language: 'This browser can’t recognize Mandarin.',
   failed: 'This browser can’t recognize speech.',
+  broken: 'The downloaded speech recognition didn’t start. Remove it in Settings, then download it again.',
 };
 /** Nothing the person does here makes these work, so they are told what does. */
 const HOPELESS = new Set<ListenEnd>(['network', 'language', 'failed']);
+/** These don't happen with the recognizer that can be downloaded, which also needs no connection. */
+const HELPED = new Set<ListenEnd>(['deaf', 'unclear', 'stuck', 'off', 'network', 'language', 'failed']);
 
 export interface Saying {
   mic: 'off' | 'opening' | 'on';
@@ -121,7 +125,11 @@ export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: S
   const settled = useRef(onSettled);
   settled.current = onSettled;
 
-  const explain = (why: Exclude<ListenEnd, 'done'>) => setProblem(PROBLEMS[why] + (HOPELESS.has(why) ? ` ${instead}` : ''));
+  const explain = (why: Exclude<ListenEnd, 'done'>) => {
+    const canGet = HELPED.has(why) && ['none', 'stopped', 'loading'].includes(voiceStep());
+    if (canGet && !navigator.onLine) return setProblem('Speaking needs a connection, or the speech download in Settings.');
+    setProblem(PROBLEMS[why] + (canGet ? `${HOPELESS.has(why) ? ' Get' : ' Or get'} the speech download in Settings.` : HOPELESS.has(why) ? ` ${instead}` : ''));
+  };
 
   const heardRight = async () => {
     right.current = true;

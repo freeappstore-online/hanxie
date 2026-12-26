@@ -1,4 +1,6 @@
-// The browser's own speech recognition (Web Speech API), for Mandarin.
+// Listens for Mandarin: with the recognizer downloaded to the phone where there is
+// one, and otherwise with the browser's own speech recognition (Web Speech API).
+import { type Ear, hasEar, openEar } from './ear';
 import { speak, stopSpeaking } from './speech';
 
 interface Alternative { transcript: string }
@@ -12,18 +14,18 @@ interface Recognizer {
 type Browser = { SpeechRecognition?: new () => Recognizer; webkitSpeechRecognition?: new () => Recognizer };
 
 const ctor = () => (window as unknown as Browser).SpeechRecognition ?? (window as unknown as Browser).webkitSpeechRecognition;
-export const canListen = () => typeof window !== 'undefined' && !!ctor();
+export const canListen = () => typeof window !== 'undefined' && (hasEar() || !!ctor());
 
 /** An iPhone or iPad, where every browser listens through Safari. */
 const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-/** deaf: the microphone opened but no sound came through. unclear: there was sound, but no words. stuck: it never opened. */
-export type ListenEnd = 'done' | 'silent' | 'deaf' | 'unclear' | 'stuck' | 'denied' | 'busy' | 'off' | 'network' | 'language' | 'failed';
+/** deaf: the microphone opened but no sound came through. unclear: there was sound, but no words. stuck: it never opened. broken: the downloaded recognizer doesn't start. */
+export type ListenEnd = 'done' | 'broken' | 'silent' | 'deaf' | 'unclear' | 'stuck' | 'denied' | 'busy' | 'off' | 'network' | 'language' | 'failed';
 const ENDS: Record<string, ListenEnd> = {
   'no-speech': 'silent', aborted: 'silent', 'not-allowed': 'denied', 'service-not-allowed': 'off', 'audio-capture': 'busy', network: 'network', 'language-not-supported': 'language',
 };
 
-interface Session { rec: Recognizer | null; over: Promise<void>; close: (why: ListenEnd) => void }
+interface Session { rec: Recognizer | null; ear: Ear | null; over: Promise<void>; close: (why: ListenEnd) => void }
 let session: Session | null = null;
 export const isListening = () => !!session;
 
@@ -50,13 +52,14 @@ const pause = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
 export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Promise<void> {
   stopListening(true);
   const Recognition = ctor();
-  if (!Recognition) return onEnd('failed');
+  if (!Recognition && !hasEar()) return onEnd('failed');
   const timers: number[] = [];
   const clear = () => { timers.splice(0).forEach(clearTimeout); };
   const after = (ms: number, run: () => void) => { timers.push(window.setTimeout(() => { if (session === me) run(); }, ms)); };
   let resolve = () => {};
   const me: Session = {
     rec: null,
+    ear: null,
     over: new Promise<void>((r) => { resolve = r; }),
     close: (why) => {
       if (session !== me) return;
@@ -68,6 +71,48 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
   };
   session = me;
   const phone = apple();
+
+  /** With the recognizer on the phone. No sound goes anywhere, and no connection is needed. */
+  const here = () => {
+    stopSpeaking();
+    let heard = false;
+    let opened = false;
+    const nothing = (): ListenEnd => (!me.ear?.peak() ? 'deaf' : me.ear.peak() < 0.02 ? 'silent' : 'unclear');
+    const leave = (why: ListenEnd) => { me.ear?.drop(); me.close(why); };
+    after(4000, () => onSlow('opening'));
+    after(40_000, () => leave('stuck'));
+    me.ear = openEar({
+      onOpen: () => {
+        if (session !== me) return;
+        opened = true;
+        clear();
+        onReady();
+        after(20_000, () => leave('broken'));
+      },
+      onReady: () => {
+        if (session !== me || !opened || heard) return;
+        clear();
+        after(4500, () => onSlow('quiet'));
+        after(12_000, () => leave(nothing()));
+      },
+      onWords: (text) => {
+        if (session !== me) return;
+        heard = true;
+        clear();
+        after(12_000, () => leave('done'));
+        onHeard([text]);
+      },
+      onDone: () => me.close(heard ? 'done' : nothing()),
+      onFail: (why) => {
+        if (session !== me) return;
+        clear();
+        if (why !== 'engine') return me.close(why);
+        me.ear = null;
+        if (Recognition) void attempt(false);
+        else me.close('broken');
+      },
+    });
+  };
 
   const attempt = async (again: boolean): Promise<void> => {
     if (phone) {
@@ -85,7 +130,7 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
     let opened = 0;
     let problem: ListenEnd | null = null;
     let left = false;
-    const rec = new Recognition();
+    const rec = new Recognition!();
     me.rec = rec;
     const mine = () => session === me && !left;
     const nothing = (): ListenEnd => (sound ? 'unclear' : phone ? 'deaf' : 'silent');
@@ -138,7 +183,8 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
       me.close('failed');
     }
   };
-  await attempt(false);
+  if (hasEar()) here();
+  else await attempt(false);
 }
 
 /** Stops now. With `drop`, nothing more is reported. */
@@ -148,6 +194,10 @@ export function stopListening(drop = false) {
   if (drop) {
     session = null;
     was.rec?.abort();
+    was.ear?.drop();
+  } else if (was.ear) {
+    was.ear.finish();
+    setTimeout(() => { was.ear?.drop(); was.close('done'); }, 3000);
   } else if (was.rec) {
     was.rec.stop();
     // Some phones never answer a stop.
@@ -160,6 +210,7 @@ export function stopListening(drop = false) {
 export async function finishListening(): Promise<void> {
   const was = session;
   if (!was) return;
+  if (was.ear) { was.ear.drop(); return was.close('done'); }
   if (apple()) await Promise.race([was.over, new Promise((r) => setTimeout(r, 2500))]);
   if (session === was) { was.close('done'); was.rec?.abort(); }
 }

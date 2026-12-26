@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSetting } from '@freeappstore/sdk/ui';
 import { Button, RoundButton } from './Button';
 import { SentenceStrip } from './SentenceStrip';
 import { Icon } from './icons';
+import { warmEar } from './lib/ear';
 import { finishSaying, findSentence, getStore, history, openToSay, pickNext, skipSaying, suggestAgain, update } from './lib/progress';
 import { type Sentence, stepsOf } from './lib/types';
+import { useVoiceFiles } from './lib/voice';
 import { HeardLine, useRepaired, useSaying, useVoice } from './saying';
 
 function currentSentence(): Sentence | null {
@@ -20,6 +22,9 @@ function currentSentence(): Sentence | null {
 export function SpeakScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd: () => void }) {
   const [turn, setTurn] = useState(() => ({ n: 0, sentence: currentSentence() }));
   const { sentence } = turn;
+  // The downloaded recognizer takes a few seconds to start, so it starts before the first tap.
+  const { step } = useVoiceFiles();
+  useEffect(() => { if (step === 'ready') warmEar(); }, [step]);
   const goOn = () => {
     const next = pickNext(getStore(), sentence?.id ?? null, 'say');
     if (next) update((s) => openToSay(s, next.id));

@@ -17,6 +17,9 @@ importers:
       hanzi-writer-data:
         specifier: 2.0.1
         version: 2.0.1
+      sherpa-onnx:
+        specifier: 2.0.4
+        version: 2.0.4
 
 packages:
 
@@ -30,6 +33,9 @@ packages:
   hanzi-writer@3.7.3:
     resolution: {integrity: sha512-fdOFrb1cXWL/pV/oplJkcdziCvjJzhhf+qoIBm5IpVGxPBZEu4eLB6ZG5RJDbKXyNbNlyx8oIpa3XrcUBcSXpg==}
 
+  sherpa-onnx@2.0.4:
+    resolution: {integrity: sha512-BapG+dmsmJRL8x6xVCneXZa1IL70GaYTNOZApSdrqnubA35y2ysb92vzcvxbKqtHfaoVKq5WgBr+EEBWqSNakQ==}
+
 snapshots:
 
   cedict-json@1.3.20251213: {}
@@ -37,3 +43,5 @@ snapshots:
   hanzi-writer-data@2.0.1: {}
 
   hanzi-writer@3.7.3: {}
+
+  sherpa-onnx@2.0.4: {}
