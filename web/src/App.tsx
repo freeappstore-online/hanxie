@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type NavItem, Shell } from '@freeappstore/sdk/ui';
-import { AddScreen } from './AddScreen';
 import { HistoryScreen } from './HistoryScreen';
 import { LibraryScreen } from './LibraryScreen';
 import { BottomBar } from './BottomBar';
 import { SettingsScreen } from './SettingsScreen';
+import { SpeakScreen } from './SpeakScreen';
 import { TEXT_SETTINGS, TextStyle } from './TextStyle';
 import { TopNav } from './TopNav';
 import { WriteScreen, startSentence } from './WriteScreen';
 import { Icon } from './icons';
 import { fas } from './fas';
+import { type Mode, carryOver, getStore, openToSay, update } from './lib/progress';
 import { unlockOnFirstTap } from './lib/speech';
 import type { Sentence } from './lib/types';
 import { useSettingDefinitions } from './settings';
 
 const NAV: NavItem[] = [
   { label: 'Write', href: '/', title: 'Hanxie', icon: <Icon name="write" size={24} /> },
+  { label: 'Speak', href: '/speak', title: 'Speak · Hanxie', icon: <Icon name="mic" size={24} /> },
   { label: 'Sentences', href: '/sentences', title: 'Sentences · Hanxie', icon: <Icon name="list" size={24} /> },
   { label: 'History', href: '/history', title: 'History · Hanxie', icon: <Icon name="history" size={24} /> },
-  { label: 'Add mine', href: '/add', title: 'Add mine · Hanxie', icon: <Icon name="plus" size={24} /> },
 ];
+const modeOf = (path: string): Mode | null => (path === '/' ? 'write' : path === '/speak' ? 'say' : null);
 
 export { fas };
 
@@ -43,8 +45,22 @@ export default function App() {
     window.history.pushState(null, '', href);
     setPath(window.location.pathname);
   }, []);
-  const open = (href: string) => { setEditing(null); navigate(href); };
-  const write = (s: Sentence) => { startSentence(s.id); open('/'); };
+  const mode = modeOf(path);
+  useEffect(() => { if (mode && getStore().mode !== mode) update(() => ({ mode })); }, [mode]);
+
+  const open = (href: string) => {
+    const to = modeOf(href);
+    if (mode && to && to !== mode) update((s) => carryOver(s, to));
+    setEditing(null);
+    navigate(href);
+  };
+  const write = (s: Sentence) => { startSentence(s.id); setEditing(null); navigate('/'); };
+  /** A sentence picked from a list opens in the mode that was used last. */
+  const practise = (s: Sentence) => {
+    if (getStore().mode === 'write') return write(s);
+    update((x) => openToSay(x, s.id));
+    navigate('/speak');
+  };
 
   return (
     <>
@@ -52,12 +68,12 @@ export default function App() {
         <TextStyle />
         {path === '/settings' ? (
           <SettingsScreen settings={preferences} />
-        ) : path === '/sentences' ? (
-          <LibraryScreen onWrite={write} onAdd={() => open('/add')} onEdit={(s) => { setEditing(s); navigate('/add'); }} />
+        ) : path === '/sentences' || path === '/add' ? (
+          <LibraryScreen onPractise={practise} onWrite={write} adding={path === '/add'} editing={editing} onAdd={() => open('/add')} onEdit={(s) => { setEditing(s); navigate('/add'); }} onClose={() => open('/sentences')} />
         ) : path === '/history' ? (
-          <HistoryScreen onWrite={write} onStart={() => open('/')} />
-        ) : path === '/add' ? (
-          <AddScreen key={editing?.id ?? 'new'} editing={editing} onDone={(s) => (s ? write(s) : open('/sentences'))} />
+          <HistoryScreen onPractise={practise} onStart={() => open('/')} />
+        ) : path === '/speak' ? (
+          <SpeakScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
         ) : (
           <WriteScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
         )}

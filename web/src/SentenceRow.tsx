@@ -26,16 +26,16 @@ export function useHear() {
   };
 }
 
-export function Row({ s, written, note, onWrite, onHear, children }: { s: Sentence; written?: boolean; note?: string; onWrite: () => void; onHear: () => void; children?: ReactNode }) {
+export function Row({ s, verb, done, note, onOpen, onHear, children }: { s: Sentence; /** What tapping it lets you do. */ verb: 'Write' | 'Say'; done?: boolean; note?: string; onOpen: () => void; onHear: () => void; children?: ReactNode }) {
   return (
     <li className="flex flex-wrap items-center justify-end border-b border-line last:border-b-0">
-      <button type="button" onClick={onWrite} aria-label={`Write: ${s.en || sentenceText(s)}`} className="flex min-h-14 min-w-0 flex-[1_1_9rem] flex-col items-start border-0 bg-transparent py-2 pl-3 text-left text-ink">
+      <button type="button" onClick={onOpen} aria-label={`${verb}: ${s.en || sentenceText(s)}`} className="flex min-h-14 min-w-0 flex-[1_1_9rem] flex-col items-start border-0 bg-transparent py-2 pl-3 text-left text-ink">
         <span className="t-zh text-[calc(1.25rem*var(--zh-size))] leading-snug" lang="zh-CN">{sentenceText(s)}</span>
         <span className="t-py text-[calc(0.875rem*var(--py-size))] text-accent-deep">{pinyinOf(s)}</span>
         {s.en && <span className="t-en text-[calc(0.875rem*var(--en-size))] text-muted">{s.en}</span>}
         {note && <span className="text-sm text-muted">{note}</span>}
       </button>
-      {written && <span role="img" aria-label="Done" className="text-success"><Icon name="check" size={18} /></span>}
+      {done && <span role="img" aria-label="Done" className="text-success"><Icon name="check" size={18} /></span>}
       <IconButton name="hear" label={`Hear ${sentenceText(s)}`} onClick={onHear} />
       {children}
     </li>

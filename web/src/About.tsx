@@ -6,6 +6,7 @@ export function About() {
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="m-0">Hanxie teaches you to write whole Chinese sentences by hand, stroke by stroke, with no keyboard. It has {LIBRARY.length} sentences, and you can add your own.</p>
+      <p className="m-0">Write and Speak are two ways to practise the same sentences. Each remembers its own: a sentence you only said still comes up to be written.</p>
       <p className="m-0">Pinyin shows 不 and 一 with the tone you say in the sentence (bú shì, yíge). Other tones are written as in a dictionary, so nǐhǎo is said níhǎo.</p>
       <p className="m-0">The voice is your phone’s own Mandarin voice. Your progress and sentences stay on this device.</p>
       <p className="m-0">Tap the microphone and your browser turns your speech into text. It listens only then, and may send the sound to its own speech service, such as Apple’s or Google’s. Hanxie keeps no sound. It checks the words, not the tones. On an iPhone or iPad the voice first says 请说 (go ahead), because newer ones may hear nothing without it.</p>

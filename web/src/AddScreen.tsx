@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Spinner, useToast } from '@freeappstore/sdk/ui';
+import { type MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ConfirmDialog, Modal, Spinner, useToast } from '@freeappstore/sdk/ui';
 import { Button } from './Button';
 import { type Dict, loadDict, loadStrokes } from './lib/data';
 import { firstTone, withToneChanges } from './lib/pinyin';
@@ -19,8 +20,32 @@ interface Draft {
   missing: string[];
 }
 
-export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDone: (write: Sentence | null) => void }) {
-  const [text, setText] = useState(editing ? sentenceText(editing) : '');
+export interface AddPopupProps {
+  editing: Sentence | null;
+  onClose: () => void;
+  /** With the first one, when it is to be written now. */
+  onSaved: (write: Sentence | null) => void;
+}
+
+/** Adding sentences of your own, or changing one, over the list of sentences. */
+export function AddPopup({ editing, onClose, onSaved }: AddPopupProps) {
+  const changed = useRef(false);
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Modal open onClose={() => (changed.current ? setAsking(true) : onClose())} title={editing ? 'Change my sentence' : 'Add my own sentences'} maxWidth={640}>
+        <AddForm editing={editing} changed={changed} onCancel={onClose} onSaved={onSaved} />
+      </Modal>
+      <ConfirmDialog open={asking} title="Close without saving?" message="What you entered here will be lost." confirmLabel="Close" onCancel={() => setAsking(false)} onConfirm={onClose} />
+    </>
+  );
+}
+
+function AddForm({ editing, changed, onCancel, onSaved }: { editing: Sentence | null; changed: MutableRefObject<boolean>; onCancel: () => void; onSaved: AddPopupProps['onSaved'] }) {
+  const before = editing ? sentenceText(editing) : '';
+  const [text, setText] = useState(before);
+  const [corrected, setCorrected] = useState(false);
+  changed.current = corrected || text.trim() !== before;
   const [drafts, setDrafts] = useState<Draft[]>(editing ? [{ source: sentenceText(editing), words: baseWords(editing.words), en: editing.en, missing: editing.skip ?? [] }] : []);
   const [dict, setDict] = useState<Dict>(new Map());
   const [state, setState] = useState<'idle' | 'loading' | 'failed'>('idle');
@@ -64,7 +89,10 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
     return () => { gone = true; clearTimeout(wait); };
   }, [sources, attempt]);
 
-  const change = (i: number, next: Partial<Draft>) => setDrafts((all) => all.map((d, at) => (at === i ? { ...d, ...next } : d)));
+  const change = (i: number, next: Partial<Draft>) => {
+    setCorrected(true);
+    setDrafts((all) => all.map((d, at) => (at === i ? { ...d, ...next } : d)));
+  };
 
   const save = (write: boolean) => {
     const made = drafts.map((d, i): Sentence => ({
@@ -82,15 +110,14 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
       current: editing && s.current?.id === editing.id ? null : s.current,
     }));
     toast.show(made.length > 1 ? `${made.length} sentences saved` : 'Sentence saved', { variant: 'success' });
-    onDone(write ? made[0] : null);
+    onSaved(write ? made[0] : null);
   };
 
   const word = picked && drafts[picked.draft]?.words[picked.word];
   const ready = drafts.length > 0 && state === 'idle' && !tooLong && drafts.length === Math.min(sources.length, MAX_AT_ONCE) && drafts.every((d, i) => d.source === sources[i]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl p-4">
-      <h1 className="mt-0 mb-3 text-2xl">{editing ? 'Change my sentence' : 'Add my own sentences'}</h1>
+    <div>
       <label className="block font-bold" htmlFor="own-text">Chinese</label>
       <textarea
         id="own-text" lang="zh-CN" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="我喜欢学中文。"
@@ -107,7 +134,7 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
 
       {drafts.map((d, i) => (
         <section key={i} aria-label={`Sentence ${i + 1}`} className="mb-3 rounded-md border border-line p-3">
-          <p className="m-0 mb-2 text-sm text-muted">Tap a word to correct it.</p>
+          <p className="m-0 mb-2 text-sm text-muted" {...(editing && i === 0 ? { tabIndex: -1, 'data-autofocus': true } : {})}>Tap a word to correct it.</p>
           <div className="flex flex-wrap gap-1">
             {withToneChanges(d.words).map((w, at) => (
               <button key={at} type="button" onClick={() => setPicked({ draft: i, word: at })} aria-label={`Correct ${w.t}`} className={`flex min-h-11 min-w-11 flex-col items-center rounded-md border px-2 py-1 text-ink ${isHan([...w.t][0]) && (!w.py || !w.gloss) ? 'border-warning bg-warning-soft' : 'border-line bg-panel'}`}>
@@ -126,10 +153,11 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
       <div className="flex flex-wrap gap-2">
         <Button look="main" disabled={!ready} onClick={() => save(true)}>Save and write</Button>
         <Button disabled={!ready} onClick={() => save(false)}>Save</Button>
-        <Button onClick={() => onDone(null)}>Cancel</Button>
+        <Button onClick={onCancel}>Cancel</Button>
       </div>
 
-      <Modal open={!!word} onClose={() => setPicked(null)} title={word?.t}>
+      {/* Outside the popup, which would cut it off. */}
+      {createPortal(<Modal open={!!word} onClose={() => setPicked(null)} title={word?.t}>
         {word && picked && (
           <WordEditor
             key={`${picked.draft}:${picked.word}:${word.t}`}
@@ -154,7 +182,7 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
             }}
           />
         )}
-      </Modal>
+      </Modal>, document.body)}
     </div>
   );
 }

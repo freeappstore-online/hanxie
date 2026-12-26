@@ -4,7 +4,7 @@ import { useVoices } from './lib/speech';
 
 const SHOW = [
   { value: 'always', label: 'Always' },
-  { value: 'after', label: 'After I write the word' },
+  { value: 'after', label: 'After I write or say it' },
 ];
 
 export function useSettingDefinitions(): SettingDefinition[] {
@@ -54,7 +54,7 @@ export function useSettingDefinitions(): SettingDefinition[] {
     ...(voices.length > 1
       ? [{ key: 'voice', label: 'Voice', type: 'select', default: '', options: [{ value: '', label: 'Best on this phone' }, ...voices.map((v) => ({ value: v.voiceURI, label: `${v.name} (${v.lang})` }))] } satisfies SettingDefinition]
       : []),
-    { key: 'sayPasses', label: 'Saying it right passes the sentence', type: 'toggle', default: true, description: 'Off lets you say it and then finish writing it.' },
+    { key: 'sayPasses', label: 'Saying it right passes the sentence', type: 'toggle', default: true, description: 'On the Write page. Off lets you say it and then finish writing it.' },
     { key: 'autoNext', label: 'Go straight to the next sentence', type: 'toggle', default: true, description: 'Off stops after each sentence, to show slips and let you say it.' },
   ], [voices]);
 }

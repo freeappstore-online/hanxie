@@ -13,6 +13,18 @@ export interface SentenceProgress {
   again?: number;
 }
 
+/** The two ways to practise. Each suggests its own sentences: one you only said still has to be written. */
+export type Mode = 'write' | 'say';
+
+/** What Speak keeps, with the same meaning as the fields of Write in Store. */
+export interface SayProgress {
+  sentences: Record<string, SentenceProgress>;
+  skipped: Record<string, number>;
+  place: string | null;
+  /** The sentence on the Speak screen. */
+  current: string | null;
+}
+
 export interface Store {
   /** Clean writes in a row for each character. */
   chars: Record<string, number>;
@@ -29,13 +41,16 @@ export interface Store {
   own: Sentence[];
   /** The sentence on the Write screen and the characters written in it. */
   current: { id: string; step: number; slips: Record<number, number>; /** Write every word, also the known ones. */ full?: boolean } | null;
+  say: SayProgress;
+  /** The mode that was open last: sentences picked from a list open in it. */
+  mode: Mode;
 }
 
 const KEY = 'hanxie:v1:store';
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 
-const empty = (): Store => ({ chars: {}, words: {}, sentences: {}, skipped: {}, place: null, count: 0, own: [], current: null });
+const empty = (): Store => ({ chars: {}, words: {}, sentences: {}, skipped: {}, place: null, count: 0, own: [], current: null, say: { sentences: {}, skipped: {}, place: null, current: null }, mode: 'write' });
 
 /** The first version kept a review date instead of the day a sentence was written. */
 const REVIEW = [10 * MIN, DAY, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 90 * DAY];
@@ -59,10 +74,15 @@ function wordsWritten(sentences: Store['sentences'], own: Sentence[]): Store['wo
   return words;
 }
 
+const isPassed = (p: SentenceProgress | undefined): boolean => !!p && !p.again;
 /** Written, and not marked "Suggest again". */
-export function isWritten(s: Pick<Store, 'sentences'>, id: string): boolean {
-  return !!s.sentences[id] && !s.sentences[id].again;
-}
+export const isWritten = (s: Pick<Store, 'sentences'>, id: string) => isPassed(s.sentences[id]);
+/** Said right, and not marked "Suggest again". */
+export const isSaid = (s: Pick<Store, 'say'>, id: string) => isPassed(s.say.sentences[id]);
+
+/** Before Speak had its own list, only Write counted what was said. */
+const saidOnWrite = (sentences: Store['sentences']): Store['sentences'] =>
+  Object.fromEntries(Object.entries(sentences).flatMap(([id, p]) => (p.said ? [[id, { n: p.said, last: p.last }]] : [])));
 
 export function readStore(text: string | null): Store {
   try {
@@ -74,7 +94,10 @@ export function readStore(text: string | null): Store {
     let current = v.current && typeof v.current.id === 'string' && Number.isInteger(v.current.step) ? { ...v.current, slips: obj(v.current.slips, {}) } : null;
     // A written sentence that was only opened, or that the first version brought back, is not offered again.
     if (current && isWritten({ sentences }, current.id) && (current.step === 0 || !v.skipped)) current = null;
-    return { chars: obj(v.chars, {}), words: v.words ? obj(v.words, {}) : wordsWritten(sentences, own), sentences, skipped: obj(v.skipped, {}), place: typeof v.place === 'string' ? v.place : null, count: Number(v.count) || 0, own, current };
+    const was = obj(v.say, {} as Partial<SayProgress>);
+    const say: SayProgress = { sentences: v.say ? readProgress(obj(was.sentences, {})) : saidOnWrite(sentences), skipped: obj(was.skipped, {}), place: typeof was.place === 'string' ? was.place : null, current: typeof was.current === 'string' ? was.current : null };
+    if (say.current && isSaid({ say }, say.current)) say.current = null;
+    return { say, mode: v.mode === 'say' ? 'say' : 'write', chars: obj(v.chars, {}), words: v.words ? obj(v.words, {}) : wordsWritten(sentences, own), sentences, skipped: obj(v.skipped, {}), place: typeof v.place === 'string' ? v.place : null, count: Number(v.count) || 0, own, current };
   } catch {
     return empty();
   }
@@ -112,15 +135,16 @@ export const useStore = () => useSyncExternalStore(subscribe, getStore);
 export const findSentence = (id: string, s: Store = store) => s.own.find((x) => x.id === id) ?? LIBRARY.find((x) => x.id === id) ?? null;
 
 /**
- * What to write next: sentences marked "Suggest again", then new ones of your own, then the library
- * from where you are in it. Skipped sentences come last. Null once everything is written.
+ * What to write or say next: sentences marked "Suggest again", then new ones of your own, then the library
+ * from where you are in it. Skipped sentences come last. Null once everything is done.
  */
-export function pickNext(s: Store, afterId: string | null): Sentence | null {
-  const from = Math.max(0, LIBRARY.findIndex((x) => x.id === s.place));
-  const all = [...s.own, ...LIBRARY.slice(from), ...LIBRARY.slice(0, from)].filter((x) => !isWritten(s, x.id));
-  const again = (x: Sentence) => s.sentences[x.id]?.again ?? Infinity;
+export function pickNext(s: Store, afterId: string | null, mode: Mode = 'write'): Sentence | null {
+  const { sentences, skipped, place } = mode === 'say' ? s.say : s;
+  const from = Math.max(0, LIBRARY.findIndex((x) => x.id === place));
+  const all = [...s.own, ...LIBRARY.slice(from), ...LIBRARY.slice(0, from)].filter((x) => !isPassed(sentences[x.id]));
+  const again = (x: Sentence) => sentences[x.id]?.again ?? Infinity;
   const order = (a: number, b: number) => (a === b ? 0 : a - b);
-  const [first, second] = all.sort((a, b) => order(s.skipped[a.id] ?? 0, s.skipped[b.id] ?? 0) || order(again(a), again(b)));
+  const [first, second] = all.sort((a, b) => order(skipped[a.id] ?? 0, skipped[b.id] ?? 0) || order(again(a), again(b)));
   return (first?.id === afterId ? second : first) ?? first ?? null;
 }
 
@@ -130,38 +154,84 @@ export const openSentence = (s: Store, id: string, full = false): Partial<Store>
   place: !s.sentences[id] && LIBRARY.some((x) => x.id === id) ? id : s.place,
 });
 
+/** Opens a sentence on the Speak screen. */
+export const openToSay = (s: Store, id: string): Partial<Store> => ({
+  say: { ...s.say, current: id, place: !s.say.sentences[id] && LIBRARY.some((x) => x.id === id) ? id : s.say.place },
+});
+
+/**
+ * Switching between Write and Speak keeps the sentence on the screen, unless it is already done in the
+ * other mode, or another one is half written there. Each mode keeps its own place in the library.
+ */
+export function carryOver(s: Store, to: Mode): Partial<Store> {
+  if (to === 'say') {
+    const id = s.current?.id;
+    return id && !isSaid(s, id) ? { say: { ...s.say, current: id } } : {};
+  }
+  const id = s.say.current;
+  if (!id || isWritten(s, id) || id === s.current?.id || (s.current && s.current.step > 0)) return {};
+  return { current: { id, step: 0, slips: {} } };
+}
+
 const without = <T,>(all: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
 
-/** Records a finished sentence: it goes into the history. */
+const oneMore = (p: SentenceProgress | undefined, now: number): SentenceProgress => ({ n: (p?.n ?? 0) + 1, last: now });
+
+/** Records a sentence that was said right on the Speak screen. It still has to be written on Write. */
+export const finishSaying = (s: Store, id: string, now = Date.now()): Partial<Store> => ({
+  say: { ...s.say, current: s.say.current === id ? null : s.say.current, skipped: without(s.say.skipped, id), sentences: { ...s.say.sentences, [id]: oneMore(s.say.sentences[id], now) } },
+});
+
+/** Records a sentence finished on the Write screen: it goes into the history. Said right there, it counts for Speak too. */
 export function finishSentence(s: Store, id: string, now = Date.now(), said = false): Partial<Store> {
   const times = (s.sentences[id]?.said ?? 0) + (said ? 1 : 0);
-  return { count: s.count + 1, current: null, skipped: without(s.skipped, id), sentences: { ...s.sentences, [id]: { n: (s.sentences[id]?.n ?? 0) + 1, last: now, ...(times ? { said: times } : {}) } } };
+  return { ...(said ? finishSaying(s, id, now) : {}), count: s.count + 1, current: null, skipped: without(s.skipped, id), sentences: { ...s.sentences, [id]: { ...oneMore(s.sentences[id], now), ...(times ? { said: times } : {}) } } };
 }
 
 export const skipSentence = (s: Store, id: string, now = Date.now()): Partial<Store> => (isWritten(s, id) ? {} : { skipped: { ...s.skipped, [id]: now } });
+export const skipSaying = (s: Store, id: string, now = Date.now()): Partial<Store> => (isSaid(s, id) ? {} : { say: { ...s.say, skipped: { ...s.say.skipped, [id]: now } } });
 
-/** Lets written sentences be suggested again, or takes that back. */
-export function suggestAgain(s: Store, ids: string[], on: boolean, now = Date.now()): Partial<Store> {
-  const sentences = { ...s.sentences };
-  let skipped = s.skipped;
+function mark(track: Pick<Store, 'sentences' | 'skipped'>, ids: string[], on: boolean, now: number): Pick<Store, 'sentences' | 'skipped'> {
+  const sentences = { ...track.sentences };
+  let { skipped } = track;
   ids.forEach((id, i) => {
     if (!sentences[id]) return;
     const { again: _was, ...p } = sentences[id];
     sentences[id] = on ? { ...p, again: now + i } : p;
     skipped = without(skipped, id);
   });
+  return { sentences, skipped };
+}
+
+/** Lets done sentences be suggested again, or takes that back: where they were written, where they were said, or both. */
+export function suggestAgain(s: Store, ids: string[], on: boolean, now = Date.now(), modes: Mode[] = ['write', 'say']): Partial<Store> {
   // A sentence that is open but not started makes way for the marked one, or closes when its mark is taken back.
-  return { sentences, skipped, current: s.current?.step === 0 && (on || ids.includes(s.current.id)) ? null : s.current };
+  const closes = (id: string) => on || ids.includes(id);
+  return {
+    ...(modes.includes('write') ? { ...mark(s, ids, on, now), current: s.current?.step === 0 && closes(s.current.id) ? null : s.current } : {}),
+    ...(modes.includes('say') ? { say: { ...s.say, ...mark(s.say, ids, on, now), current: s.say.current && closes(s.say.current) ? null : s.say.current } } : {}),
+  };
 }
 
 /** Forgets that a sentence was written, once it is deleted or its text has changed. */
 export const forgetSentence = (s: Store, id: string): Partial<Store> => ({
   sentences: without(s.sentences, id), skipped: without(s.skipped, id), current: s.current?.id === id ? null : s.current,
+  say: { ...s.say, sentences: without(s.say.sentences, id), skipped: without(s.say.skipped, id), current: s.say.current === id ? null : s.say.current },
 });
 
-/** The history, latest first. */
-export const history = (s: Store): Sentence[] =>
-  [...s.own, ...LIBRARY].filter((x) => s.sentences[x.id]).sort((a, b) => s.sentences[b.id].last - s.sentences[a.id].last);
+/** What the history says about a sentence that was written, said or both. */
+export function pastOf(s: Store, id: string) {
+  const w = s.sentences[id];
+  const p = s.say.sentences[id];
+  return { written: w ? w.n - (w.said ?? 0) : 0, said: p?.n ?? 0, last: Math.max(w?.last ?? 0, p?.last ?? 0), again: !!(w?.again || p?.again) };
+}
+
+/** The history of both modes, or of one, latest first. */
+export function history(s: Store, mode?: Mode): Sentence[] {
+  const last = (id: string) => (mode === 'write' ? s.sentences[id]?.last ?? 0 : mode === 'say' ? s.say.sentences[id]?.last ?? 0 : pastOf(s, id).last);
+  const done = (id: string) => (mode !== 'say' && !!s.sentences[id]) || (mode !== 'write' && !!s.say.sentences[id]);
+  return [...s.own, ...LIBRARY].filter((x) => done(x.id)).sort((a, b) => last(b.id) - last(a.id));
+}
 
 /** Records one written character: a clean write fades its outline, a slip brings it back a step. */
 export function finishChar(s: Store, char: string, slips: number): Partial<Store> {
