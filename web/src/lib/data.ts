@@ -2,8 +2,8 @@
 // device once it has been fetched, so added sentences work offline afterwards.
 import type { CharacterJson } from '../generated/hanzi-writer';
 
-const SHARDS = 256;
-const CACHE = 'hanxie-data-v1';
+export const SHARDS = 256;
+export const CACHE = 'hanxie-data-v1';
 const memory = new Map<string, Promise<unknown>>();
 
 export async function fetchKept(path: string): Promise<Response> {

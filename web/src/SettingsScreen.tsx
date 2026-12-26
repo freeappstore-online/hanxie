@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react';
 import { ProfilePage, type SettingDefinition } from '@freeappstore/sdk/ui';
 import { About } from './About';
 import { Button } from './Button';
+import { OfflineStatus } from './OfflineStatus';
 import { fas } from './fas';
 import { PARTS, type PartKey, SIZE, fontsFor } from './lib/fonts';
 import { useTextSetting } from './TextStyle';
 
-/** The store's Settings page, with Fonts and sizes above the other preferences. */
+/** The store's Settings page, with Fonts and sizes, and offline use, above the other preferences. */
 export function SettingsScreen({ settings }: { settings: SettingDefinition[] }) {
   useEffect(() => { document.title = 'Settings · Hanxie'; }, []);
   return (
     <div className="settings-page">
-      <ProfilePage app={fas} appName="Hanxie" about={<About />} settings={settings}><TextSettings /></ProfilePage>
+      <ProfilePage app={fas} appName="Hanxie" about={<About />} settings={settings}><TextSettings /><OfflineStatus /></ProfilePage>
     </div>
   );
 }
