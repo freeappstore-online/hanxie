@@ -8,6 +8,30 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/andika':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/baloo-2':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/literata':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/ma-shan-zheng':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/mali':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/noto-serif-sc':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/xiaolai':
+        specifier: 6.0.0
+        version: 6.0.0
+      '@fontsource/zcool-kuaile':
+        specifier: 6.0.0
+        version: 6.0.0
       cedict-json:
         specifier: 1.3.20251213
         version: 1.3.20251213
@@ -17,8 +41,35 @@ importers:
       hanzi-writer-data:
         specifier: 2.0.1
         version: 2.0.1
+      lxgw-wenkai-webfont:
+        specifier: 1.7.0
+        version: 1.7.0
 
 packages:
+
+  '@fontsource/andika@6.0.0':
+    resolution: {integrity: sha512-AdX4unhfS/PCeRs+sEq2AWH5b6rfOC0b2JYYQmSNUTnHFsefT5XWv1PPbwH1EkBmzaeNaRARAQgk3rL5dX9WPw==}
+
+  '@fontsource/baloo-2@6.0.0':
+    resolution: {integrity: sha512-BsisErqBi4Ah0mVmNY7tbhATLhdz9L2TLUJWfJfOyIHqMrD7vQAV+2gMRXnuqF3lxNbA0/ntRjH2XFXu8BNrsg==}
+
+  '@fontsource/literata@6.0.0':
+    resolution: {integrity: sha512-bWWaLKhHOvplEF9M8hZHrD3CjIXep6CGZz7Va7YxXc9URaDHI9JVSSvPc33tl81LjR9zIB09oGQJHxZI/dLgrg==}
+
+  '@fontsource/ma-shan-zheng@6.0.0':
+    resolution: {integrity: sha512-ZDweydplF3XiRwyaTvwiZOrl7b1nK/s7a+MoG+pZgxtSkyelM+hXM7ezCnawyos4jb7pjS9UGCzeXWX9dF5LJg==}
+
+  '@fontsource/mali@6.0.0':
+    resolution: {integrity: sha512-Q2/035640egRLVUnJhwwytdssol1asadEMIR9LJODX95lXbKp6DkBoHaLiabC4gmH3RQQnjJADyGDV6XluPTQA==}
+
+  '@fontsource/noto-serif-sc@6.0.0':
+    resolution: {integrity: sha512-LnJ1p2n2L/aalMnI1Ji7oh8tfA5jPgM18FGMsr0L3ipd+bRjpz78PJ7+/LCc3DdD6b6kwPRUUlt1j/aLBVZ5jQ==}
+
+  '@fontsource/xiaolai@6.0.0':
+    resolution: {integrity: sha512-3mWtV+9CYEU1w9OcW1+R2KP8588fnwDOl4FOaSPJ0fdjmSNhH44fGSFtFX0K9FUo8K9MYlSQxeQtchVbQdAL7w==}
+
+  '@fontsource/zcool-kuaile@6.0.0':
+    resolution: {integrity: sha512-/e+XGvMFXsAYDmMve5RlLRZpL0QBAS4Mf4p759laRD+izsWkatGk7KyC+9h/x4YmR6Ab9dkSOn5ItYt5/mK84A==}
 
   cedict-json@1.3.20251213:
     resolution: {integrity: sha512-RVmJrMNhbPjRSKoP68urEEAr06zKH/Cq/+ABVJ8dIq15rTzW5W25NANVy1RMjU/pwX/eZ+yQ02k5RkXRjj6qgg==}
@@ -30,10 +81,31 @@ packages:
   hanzi-writer@3.7.3:
     resolution: {integrity: sha512-fdOFrb1cXWL/pV/oplJkcdziCvjJzhhf+qoIBm5IpVGxPBZEu4eLB6ZG5RJDbKXyNbNlyx8oIpa3XrcUBcSXpg==}
 
+  lxgw-wenkai-webfont@1.7.0:
+    resolution: {integrity: sha512-kVJmT4xMAyOLhG6q0w63wJkVU7RP8UMQRGoAWj9tnpzL7sWFFYiEHBdUQyW9myqBQFa5SQfWfa2VLYF4IJBL5g==}
+
 snapshots:
+
+  '@fontsource/andika@6.0.0': {}
+
+  '@fontsource/baloo-2@6.0.0': {}
+
+  '@fontsource/literata@6.0.0': {}
+
+  '@fontsource/ma-shan-zheng@6.0.0': {}
+
+  '@fontsource/mali@6.0.0': {}
+
+  '@fontsource/noto-serif-sc@6.0.0': {}
+
+  '@fontsource/xiaolai@6.0.0': {}
+
+  '@fontsource/zcool-kuaile@6.0.0': {}
 
   cedict-json@1.3.20251213: {}
 
   hanzi-writer-data@2.0.1: {}
 
   hanzi-writer@3.7.3: {}
+
+  lxgw-wenkai-webfont@1.7.0: {}

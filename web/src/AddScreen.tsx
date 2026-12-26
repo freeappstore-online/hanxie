@@ -19,7 +19,7 @@ interface Draft {
   missing: string[];
 }
 
-export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDone: (write: Sentence | null) => void }) {
+export function AddScreen({ editing, onDone, onTyped }: { editing: Sentence | null; onTyped: (text: string) => void; onDone: (write: Sentence | null) => void }) {
   const [text, setText] = useState(editing ? sentenceText(editing) : '');
   const [drafts, setDrafts] = useState<Draft[]>(editing ? [{ source: sentenceText(editing), words: baseWords(editing.words), en: editing.en, missing: editing.skip ?? [] }] : []);
   const [dict, setDict] = useState<Dict>(new Map());
@@ -33,6 +33,9 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
 
   const sources = useMemo(() => splitSentences(text), [text]);
   const tooLong = sources.some((s) => [...s].length > MAX_SENTENCE);
+
+  // New characters may need another part of the chosen font.
+  useEffect(() => { onTyped(text); return () => onTyped(''); }, [text, onTyped]);
 
   useEffect(() => {
     if (!sources.length) { setDrafts([]); setState('idle'); return; }
@@ -94,7 +97,7 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
       <label className="block font-bold" htmlFor="own-text">Chinese</label>
       <textarea
         id="own-text" lang="zh-CN" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="我喜欢学中文。"
-        className="mt-1 box-border w-full rounded-md border border-line-strong bg-panel p-3 font-hanzi text-xl text-ink"
+        className="mt-1 box-border w-full rounded-md border border-line-strong bg-panel t-zh p-3 text-[max(16px,calc(1.25rem*var(--zh-size)))] text-ink"
       />
       <p className="mt-1 mb-3 text-sm text-muted">Paste, type or dictate. Several sentences at once are fine. Simplified characters work best.</p>
       {tooLong && <p role="alert" className="text-danger">A sentence can have up to {MAX_SENTENCE} characters. Split the long one with 。</p>}
@@ -111,15 +114,15 @@ export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDon
           <div className="flex flex-wrap gap-1">
             {withToneChanges(d.words).map((w, at) => (
               <button key={at} type="button" onClick={() => setPicked({ draft: i, word: at })} aria-label={`Correct ${w.t}`} className={`flex min-h-11 min-w-11 flex-col items-center rounded-md border px-2 py-1 text-ink ${isHan([...w.t][0]) && (!w.py || !w.gloss) ? 'border-warning bg-warning-soft' : 'border-line bg-panel'}`}>
-                <span className="text-sm font-bold text-accent-deep">{w.py || '\u00a0'}</span>
-                <span className="font-hanzi text-2xl leading-tight" lang="zh-CN">{w.t}{w.after}</span>
-                <span className="max-w-32 text-xs text-muted">{w.gloss || (isHan([...w.t][0]) ? 'no meaning yet' : '')}</span>
+                <span className="t-py text-[calc(0.875rem*var(--py-size))] font-bold text-accent-deep">{w.py || '\u00a0'}</span>
+                <span className="t-zh text-[calc(1.5rem*var(--zh-size))] leading-tight" lang="zh-CN">{w.t}{w.after}</span>
+                <span className="t-gl max-w-[calc(8rem*var(--gl-size))] text-[calc(0.75rem*var(--gl-size))] text-muted">{w.gloss || (isHan([...w.t][0]) ? 'no meaning yet' : '')}</span>
               </button>
             ))}
           </div>
           {d.missing.length > 0 && <p className="mt-2 mb-0 text-sm">No strokes for <span lang="zh-CN">{d.missing.join(' ')}</span>. It will be filled in for you.</p>}
           <label className="mt-3 block text-sm font-bold" htmlFor={`en-${i}`}>Whole sentence in English (optional)</label>
-          <input id={`en-${i}`} value={d.en} onChange={(e) => change(i, { en: e.target.value })} className="mt-1 box-border min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-ink" />
+          <input id={`en-${i}`} value={d.en} onChange={(e) => change(i, { en: e.target.value })} className="t-en mt-1 box-border min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-[max(16px,calc(1rem*var(--en-size)))] text-ink" />
         </section>
       ))}
 
@@ -183,6 +186,7 @@ function WordEditor({ word, readings, canJoin, onHear, onSave, onSplit, onJoin }
   const [gloss, setGloss] = useState(word.gloss);
   const [chars, setChars] = useState(word.chars);
   const field = 'mt-1 box-border min-h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-ink';
+  const meaningField = `${field} t-gl text-[max(16px,calc(1rem*var(--gl-size)))]`;
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); onSave({ ...word, py: py.trim(), gloss: gloss.trim(), ...(chars ? { chars: chars.map((c) => c.trim()) } : {}) }); }}>
       {readings.length > 1 && (
@@ -192,12 +196,12 @@ function WordEditor({ word, readings, canJoin, onHear, onSave, onSplit, onJoin }
           ))}
         </div>
       )}
-      <label className="text-sm font-bold">Pinyin<input value={py} onChange={(e) => setPy(e.target.value)} autoCapitalize="off" autoCorrect="off" className={field} /></label>
-      <label className="text-sm font-bold">Meaning here<input value={gloss} onChange={(e) => setGloss(e.target.value)} className={field} /></label>
+      <label className="text-sm font-bold">Pinyin<input value={py} onChange={(e) => setPy(e.target.value)} autoCapitalize="off" autoCorrect="off" className={`${field} t-py text-[max(16px,calc(1rem*var(--py-size)))]`} /></label>
+      <label className="text-sm font-bold">Meaning here<input value={gloss} onChange={(e) => setGloss(e.target.value)} className={meaningField} /></label>
       {chars && (
         <div role="group" aria-label="Each character" className="grid grid-cols-2 gap-2">
           {[...word.t].map((c, i) => (
-            <label key={i} className="text-sm font-bold"><span lang="zh-CN" className="font-hanzi text-xl">{c}</span> alone<input value={chars[i] ?? ''} onChange={(e) => setChars(chars.map((x, at) => (at === i ? e.target.value : x)))} className={field} /></label>
+            <label key={i} className="text-sm font-bold"><span lang="zh-CN" className="t-zh text-[calc(1.25rem*var(--zh-size))]">{c}</span> alone<input value={chars[i] ?? ''} onChange={(e) => setChars(chars.map((x, at) => (at === i ? e.target.value : x)))} className={meaningField} /></label>
           ))}
         </div>
       )}

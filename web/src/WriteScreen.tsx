@@ -6,7 +6,7 @@ import { Button } from './Button';
 import { Icon, type IconName } from './icons';
 import { filledSteps, finishChar, finishSentence, finishWord, findSentence, getStore, history, openSentence, outlineStrength, pickNext, skipSentence, suggestAgain, update } from './lib/progress';
 import { type ListenEnd, canListen, finishListening, isListening, listen, stopListening } from './lib/listen';
-import { type Verdict, judge } from './lib/match';
+import { type Judged, type Piece, judge, pieces } from './lib/match';
 import { speak, stopSpeaking } from './lib/speech';
 import { loadDict } from './lib/data';
 import { lacksCharMeanings, needsResplit, withCharMeanings } from './lib/segment';
@@ -60,7 +60,11 @@ export function WriteScreen({ onHistory, onAdd }: { onHistory: () => void; onAdd
 }
 
 const PROBLEMS: Record<Exclude<ListenEnd, 'done'>, string> = {
-  silent: 'Nothing was heard. Tap the microphone and try again. If it stays deaf, close Hanxie fully and open it again.',
+  silent: 'No words were heard. Tap the microphone and say the sentence a little louder.',
+  deaf: 'No sound is reaching Hanxie. End any call, then close Hanxie fully (swipe it away) and open it again.',
+  unclear: 'There was sound, but no words were recognized. Check your connection, then tap the microphone and try again.',
+  stuck: 'The microphone didn’t open. End any call, then close Hanxie fully (swipe it away) and open it again.',
+  busy: 'The microphone can’t be used right now. End any call or recording, then try again.',
   denied: 'The microphone is off for this app. Allow it in your browser’s settings to say the sentence.',
   off: 'Speech recognition is off on this phone. On an iPhone, turn on Dictation in Settings, General, Keyboard.',
   network: 'The browser’s speech service can’t be reached right now. Writing the sentence still passes it.',
@@ -84,7 +88,9 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
   const [slips, setSlips] = useState<Record<number, number>>(saved?.slips ?? {});
   const [finished, setFinished] = useState(first === steps.length);
   const [mic, setMic] = useState<'off' | 'opening' | 'on'>('off');
-  const [heard, setHeard] = useState<{ text: string; verdict: Verdict | null } | null>(null);
+  const [heard, setHeard] = useState<{ pieces: Piece[]; verdict: Judged | null } | null>(null);
+  const [slow, setSlow] = useState<'opening' | 'quiet' | null>(null);
+  const heardBox = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState('');
   const [saidRight, setSaidRight] = useState(false);
   const [speaking, setSpeaking] = useState<number | null>(null);
@@ -200,6 +206,7 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
     if (mic !== 'off') return stopListening();
     setHeard(null);
     setProblem('');
+    setSlow(null);
     setSaidRight(false);
     right.current = false;
     if (!canListen()) return setProblem(PROBLEMS.failed);
@@ -207,14 +214,21 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
     let turn = 0;
     setMic('opening');
     void listen({
-      onReady: () => { if (alive.current) setMic('on'); },
+      onReady: () => { if (alive.current) { setMic('on'); setSlow(null); } },
+      onSlow: (what) => { if (alive.current) setSlow(what); },
       onHeard: (versions) => {
         const mine = ++turn;
+        if (!alive.current || right.current) return;
+        // Shown as it comes in; what fits and what doesn't follows as soon as it is compared.
+        setHeard((was) => {
+          const now = pieces(versions[0]);
+          return { pieces: now.map((p, i) => (was?.pieces[i]?.t === p.t ? was.pieces[i] : p)), verdict: null };
+        });
         // Without the dictionary (offline), only the same characters count.
         last = loadDict(new Set([...text, ...versions.join('')].filter(isHan))).catch(() => new Map()).then((dict) => {
           if (!alive.current || right.current || mine !== turn) return;
           const verdict = judge(sentence.words, versions, dict);
-          setHeard({ text: verdict.heard, verdict });
+          setHeard({ pieces: verdict.heard, verdict });
           if (verdict.pass) void heardRight();
         });
       },
@@ -228,6 +242,9 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
       },
     });
   };
+
+  // A long sentence keeps its newest words in view.
+  useEffect(() => { if (mic === 'on') heardBox.current?.scrollTo({ top: heardBox.current.scrollHeight }); }, [heard, mic]);
 
   const step = steps[Math.min(written, steps.length - 1)];
   const known = step ? getStore().chars[step.char] ?? 0 : 0;
@@ -249,13 +266,19 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
             {!finished && <RoundButton icon="skip" name="Skip this sentence" onClick={onSkip} />}
             <RoundButton icon={mic === 'off' ? 'mic' : 'stop'} name={mic === 'off' ? 'Say the sentence to pass it' : 'Stop listening'} on={mic !== 'off'} onClick={sayIt} />
           </div>
-          <div className="max-h-[24vh] min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
-            {sentence.en && <p data-en className={`m-0 text-base leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
+          <div ref={heardBox} className="max-h-[24vh] min-w-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain">
+            {sentence.en && <p data-en className={`t-en m-0 text-[calc(1rem*var(--en-size))] leading-snug ${mic !== 'off' || heard || problem ? 'hidden roomy:block' : ''}`}>{sentence.en}</p>}
             {(mic !== 'off' || heard || problem) && (
               <p role="status" data-said={saidRight} className={`m-0 text-sm leading-snug ${saidRight ? 'font-semibold text-accent-deep' : 'text-ink'}`}>
                 {saidRight ? <span className="mr-2 inline-flex items-center gap-1 align-middle"><Icon name="check" size={18} />That’s right!</span>
-                  : problem || (mic === 'opening' ? 'Opening the microphone…' : mic === 'on' && !heard ? 'Say the whole sentence' : mic === 'off' ? 'Not quite. ' : '')}
-                {heard && !problem && <span>Heard: <span lang="zh-CN" className="font-hanzi text-lg leading-tight">{heard.text}</span></span>}
+                  : problem || (mic === 'opening' ? (slow ? 'Still opening. If your phone asks, allow the microphone and speech recognition.' : 'Opening the microphone…')
+                    : mic === 'on' && !heard ? (slow ? 'Listening, but no words yet. Say it a little louder.' : 'Listening. Say the whole sentence')
+                      : mic === 'off' ? 'Not quite. ' : '')}
+                {heard && !problem && (
+                  <span className="text-muted">Heard: <span lang="zh-CN" data-heard className="t-zh text-[calc(1.5rem*var(--zh-size))] font-normal leading-tight text-ink">
+                    {heard.pieces.map((p, i) => <span key={i} data-fit={p.fit} className={p.fit === 'right' ? 'text-accent-deep' : p.fit === 'wrong' ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}>{p.t}</span>)}
+                  </span></span>
+                )}
               </p>
             )}
           </div>
@@ -264,7 +287,7 @@ function Practice({ sentence: opened, onNext, onSkip, onWriteAll }: { sentence: 
       {finished || !step ? (
         <div className="flex min-h-0 flex-1 flex-col items-center [justify-content:safe_center] gap-3 touch-pan-y overflow-y-auto overscroll-contain px-3 pb-3 text-center">
           <p className="m-0 text-xl font-bold" role="status">{allKnown && !saidRight ? 'You know every word here' : written < steps.length || allKnown ? 'Said right!' : slipped.length ? 'Written!' : 'Written without a slip!'}</p>
-          {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="font-hanzi text-xl">{slipped.join(' ')}</span></p>}
+          {slipped.length > 0 && <p className="m-0 text-base">Slips on <span lang="zh-CN" className="t-zh text-[calc(1.25rem*var(--zh-size))]">{slipped.join(' ')}</span></p>}
           {!saidRight && mic === 'off' && <p className="m-0 text-base text-muted">{allKnown ? 'You have written them all before. Tap the microphone and say the sentence to pass it.' : 'Now tap the microphone and say the whole sentence.'}</p>}
           <Button look="main" className="min-w-44" onClick={() => { if (allKnown) pass(false); onNext(); }}>
             Next sentence

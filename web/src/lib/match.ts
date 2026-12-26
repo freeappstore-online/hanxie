@@ -38,10 +38,14 @@ export function spokenForms(text: string): string[] {
 
 interface Token { t: string; word: number; at: number }
 
+const PIECES = /\p{Script=Han}|[\p{L}\p{N}]+/gu;
+/** Plain text as pieces that have not been compared yet. */
+export const pieces = (text: string): Piece[] => (text.match(PIECES) ?? []).map((t) => ({ t, fit: 'around' }));
+
 function tokens(text: string, word = -1): Token[] {
   const plain = text.toLowerCase().replace(/([零一二三四五六七八九十百千万两])元/g, '$1块');
   const byChar = [...text].every(isHan);
-  return (plain.match(/\p{Script=Han}|[\p{L}\p{N}]+/gu) ?? []).map((t, i) => ({ t, word, at: byChar ? i : -1 }));
+  return (plain.match(PIECES) ?? []).map((t, i) => ({ t, word, at: byChar ? i : -1 }));
 }
 
 const soundsOf = (c: string, dict: Dict) => (dict.get(c) ?? []).map(([py]) => py.toLowerCase().replace('u:', 'v').replace(/[^a-z]/g, ''));
@@ -72,7 +76,12 @@ export interface Verdict {
   cost: number;
   /** Characters of the sentence that were not heard, as "word:place". */
   missed: string[];
+  /** For each piece of what was heard: it fits the sentence, it doesn't, or it was said around it. */
+  fits: Fit[];
 }
+export type Fit = 'right' | 'wrong' | 'around';
+/** What was heard, piece by piece. */
+export interface Piece { t: string; fit: Fit }
 
 function align(target: Token[], heard: string[], dict: Dict): Verdict {
   const mixed = target.some((x) => latin(x.t));
@@ -98,32 +107,40 @@ function align(target: Token[], heard: string[], dict: Dict): Verdict {
   const ends = last.map((c, j) => c + around(heard.length - j));
   const cost = Math.min(...ends);
   const missed: string[] = [];
+  const fits = heard.map((): Fit => 'around');
   let i = target.length;
-  let j = ends.indexOf(cost);
+  let j = ends.lastIndexOf(cost);
   while (i > 0) {
     const a = target[i - 1];
     const key = `${a.word}:${a.at}`;
     if (j > 0 && best[i][j] === best[i - 1][j - 1] + swap(a.t, heard[j - 1])) {
-      if (swap(a.t, heard[j - 1]) > 0) missed.push(key);
+      const off = swap(a.t, heard[j - 1]);
+      if (off > 0) missed.push(key);
+      fits[j - 1] = off >= 1 ? 'wrong' : 'right';
       i--; j--;
     } else if (best[i][j] === best[i - 1][j] + leaveOut(a.t)) {
       if (!latin(a.t)) missed.push(key);
       i--;
-    } else j--;
+    } else {
+      fits[j - 1] = 'wrong';
+      j--;
+    }
   }
-  return { pass: heard.length > 0 && cost <= allowed(target.filter((x) => !latin(x.t)).length), cost, missed: missed.reverse() };
+  return { pass: heard.length > 0 && cost <= allowed(target.filter((x) => !latin(x.t)).length), cost, missed: missed.reverse(), fits };
 }
 
+export type Judged = Omit<Verdict, 'fits'> & { heard: Piece[] };
+
 /** Compares a sentence with one or more versions of what was heard, and keeps the best. */
-export function judge(words: Word[], versions: string[], dict: Dict): Verdict & { heard: string } {
+export function judge(words: Word[], versions: string[], dict: Dict): Judged {
   const targets = [0, 1, 2].map((k) => words.flatMap((w, i) => {
     const forms = spokenForms(w.t);
     return tokens(forms[k] ?? forms[0], i);
   }));
-  let result: (Verdict & { heard: string }) | null = null;
+  let result: Judged | null = null;
   for (const heard of versions) for (const form of spokenForms(heard)) for (const target of targets) {
-    const v = align(target, tokens(form).map((x) => x.t), dict);
-    if (!result || v.cost < result.cost) result = { ...v, heard };
+    const { fits, ...v } = align(target, tokens(form).map((x) => x.t), dict);
+    if (!result || v.cost < result.cost) result = { ...v, heard: pieces(form).map((p, i) => ({ ...p, fit: fits[i] ?? 'around' })) };
   }
-  return result ?? { pass: false, cost: Infinity, missed: [], heard: '' };
+  return result ?? { pass: false, cost: Infinity, missed: [], heard: [] };
 }

@@ -60,3 +60,15 @@ describe('saying a sentence', () => {
     expect(say('我想喝水。', '').pass).toBe(false);
   });
 });
+
+describe('what was heard', () => {
+  const fits = (id: string, heard: string) => say(id, heard).heard.map((p) => p.t + { right: '', wrong: '!', around: '~' }[p.fit]).join('');
+  it('shows the words as recognized and marks the ones that do not fit', () => {
+    expect(fits('我想喝水。', '我想喝茶')).toBe('我想喝茶!');
+    expect(fits('他是我朋友。', '她是我朋友')).toBe('她是我朋友');
+    expect(fits('我想喝水。', '嗯我想喝水')).toBe('嗯~我想喝水');
+    expect(fits('我想喝水。', '我想')).toBe('我想');
+    expect(fits('我用WeChat。', '我用WeChat')).toBe('我用WeChat');
+    expect(fits('现在八点。', '现在8点')).toBe('现在八点');
+  });
+});

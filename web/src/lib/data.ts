@@ -6,7 +6,7 @@ const SHARDS = 256;
 const CACHE = 'hanxie-data-v1';
 const memory = new Map<string, Promise<unknown>>();
 
-async function fetchKept(path: string): Promise<Response> {
+export async function fetchKept(path: string): Promise<Response> {
   const store = 'caches' in globalThis ? await caches.open(CACHE).catch(() => null) : null;
   const kept = await store?.match(path);
   if (kept) return kept;

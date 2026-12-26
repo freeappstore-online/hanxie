@@ -6,7 +6,7 @@ interface ResultEvent { results: ArrayLike<ArrayLike<Alternative> & { isFinal: b
 interface Recognizer {
   lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number;
   start(): void; stop(): void; abort(): void;
-  onstart: (() => void) | null; onspeechstart: (() => void) | null; onend: (() => void) | null;
+  onstart: (() => void) | null; onsoundstart: (() => void) | null; onspeechstart: (() => void) | null; onend: (() => void) | null;
   onresult: ((e: ResultEvent) => void) | null; onerror: ((e: { error: string }) => void) | null;
 }
 type Browser = { SpeechRecognition?: new () => Recognizer; webkitSpeechRecognition?: new () => Recognizer };
@@ -17,19 +17,21 @@ export const canListen = () => typeof window !== 'undefined' && !!ctor();
 /** An iPhone or iPad, where every browser listens through Safari. */
 const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-export type ListenEnd = 'done' | 'silent' | 'denied' | 'off' | 'network' | 'language' | 'failed';
+/** deaf: the microphone opened but no sound came through. unclear: there was sound, but no words. stuck: it never opened. */
+export type ListenEnd = 'done' | 'silent' | 'deaf' | 'unclear' | 'stuck' | 'denied' | 'busy' | 'off' | 'network' | 'language' | 'failed';
 const ENDS: Record<string, ListenEnd> = {
-  'no-speech': 'silent', aborted: 'silent', 'not-allowed': 'denied', 'service-not-allowed': 'off', 'audio-capture': 'denied', network: 'network', 'language-not-supported': 'language',
+  'no-speech': 'silent', aborted: 'silent', 'not-allowed': 'denied', 'service-not-allowed': 'off', 'audio-capture': 'busy', network: 'network', 'language-not-supported': 'language',
 };
 
 interface Session { rec: Recognizer | null; over: Promise<void>; close: (why: ListenEnd) => void }
 let session: Session | null = null;
-let sessions = 0;
 export const isListening = () => !!session;
 
 export interface Listener {
   /** The microphone is open. */
   onReady: () => void;
+  /** It is taking long: to open, or to hear a first word. */
+  onSlow: (what: 'opening' | 'quiet') => void;
   /** What was heard so far, the likeliest version first. */
   onHeard: (versions: string[]) => void;
   onEnd: (why: ListenEnd) => void;
@@ -42,14 +44,16 @@ function versionsOf(results: ResultEvent['results']): string[] {
   return [...new Set(Array.from(parts.at(-1) ?? [], (a) => before + a.transcript))].filter((t) => t.trim());
 }
 
+const pause = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
+
 /** Listens for one sentence. Call it from a tap. */
-export async function listen({ onReady, onHeard, onEnd }: Listener): Promise<void> {
+export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Promise<void> {
   stopListening(true);
   const Recognition = ctor();
   if (!Recognition) return onEnd('failed');
-  let timer = 0;
-  let heard = false;
-  let problem: ListenEnd | null = null;
+  const timers: number[] = [];
+  const clear = () => { timers.splice(0).forEach(clearTimeout); };
+  const after = (ms: number, run: () => void) => { timers.push(window.setTimeout(() => { if (session === me) run(); }, ms)); };
   let resolve = () => {};
   const me: Session = {
     rec: null,
@@ -57,52 +61,84 @@ export async function listen({ onReady, onHeard, onEnd }: Listener): Promise<voi
     close: (why) => {
       if (session !== me) return;
       session = null;
-      clearTimeout(timer);
+      clear();
       onEnd(why);
       resolve();
     },
   };
   session = me;
-  // Newer iPhones can stop hearing after the first time, unless the page has just spoken
-  // (WebKit bug 321436). So from the second time on, the voice says "go ahead" first.
-  if (apple() && sessions > 0) {
-    // Without a voice for it, listening starts all the same.
-    await Promise.race([speak('请说', { rate: 1 }), new Promise((r) => setTimeout(r, 1800))]);
-    stopSpeaking();
-    if (session !== me) return;
-  } else stopSpeaking();
-  sessions += 1;
+  const phone = apple();
 
-  const rec = new Recognition();
-  me.rec = rec;
-  rec.lang = 'zh-CN';
-  rec.continuous = false;
-  rec.interimResults = true;
-  rec.maxAlternatives = 5;
-  // Some phones open the microphone and then never answer.
-  const wait = (ms: number) => {
-    clearTimeout(timer);
-    timer = window.setTimeout(() => { me.close(heard ? 'done' : 'silent'); rec.abort(); }, ms);
+  const attempt = async (again: boolean): Promise<void> => {
+    if (phone) {
+      // On iOS 26 and 27 recognition hears once, and after that the microphone opens but nothing
+      // comes through, even when the page is loaded again, until the browser is closed fully
+      // (WebKit bug 321436). It hears again when the page has just spoken, so the voice says
+      // "go ahead" every time. It has to finish by itself: cutting it off brings the fault back.
+      const cue = await Promise.race([speak('请说', { rate: 1 }), pause(4500)]);
+      if (session !== me) return;
+      if (!cue) stopSpeaking();
+    } else stopSpeaking();
+
+    let heard = false;
+    let sound = false;
+    let opened = 0;
+    let problem: ListenEnd | null = null;
+    let left = false;
+    const rec = new Recognition();
+    me.rec = rec;
+    const mine = () => session === me && !left;
+    const nothing = (): ListenEnd => (sound ? 'unclear' : phone ? 'deaf' : 'silent');
+    /** One more try before giving up on a microphone that lets nothing through. */
+    const retry = () => {
+      left = true;
+      clear();
+      rec.abort();
+      void pause(300).then(() => { if (session === me) void attempt(true); });
+    };
+    const giveUp = (why: ListenEnd) => { me.close(why); rec.abort(); };
+    rec.lang = 'zh-CN';
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 5;
+    rec.onstart = () => {
+      if (!mine()) return;
+      opened = Date.now();
+      clear();
+      onReady();
+      after(4500, () => onSlow('quiet'));
+      // Some phones open the microphone and then never answer.
+      if (phone && !again) after(8000, () => (sound ? after(5000, () => giveUp(nothing())) : retry()));
+      else after(phone ? 9000 : 12_000, () => (sound ? after(5000, () => giveUp(nothing())) : giveUp(nothing())));
+    };
+    rec.onsoundstart = rec.onspeechstart = () => { sound = true; };
+    rec.onresult = (e) => {
+      if (!mine()) return;
+      const versions = versionsOf(e.results);
+      if (!versions.length) return;
+      heard = true;
+      clear();
+      after(8000, () => giveUp('done'));
+      onHeard(versions);
+    };
+    rec.onerror = (e) => { problem = ENDS[e.error] ?? 'failed'; };
+    rec.onend = () => {
+      if (!mine()) return;
+      if (heard) return me.close('done');
+      // Closed again at once, with no time to say anything.
+      if (phone && !again && (!problem || problem === 'silent') && Date.now() - (opened || Date.now()) < 1500) return retry();
+      me.close(problem && problem !== 'silent' ? problem : sound ? 'unclear' : 'silent');
+    };
+    // The first time, the phone may be asking about the microphone meanwhile.
+    after(4000, () => onSlow('opening'));
+    after(again ? 8000 : 40_000, () => giveUp('stuck'));
+    try {
+      rec.start();
+    } catch {
+      me.close('failed');
+    }
   };
-  rec.onstart = () => { if (session === me) { wait(12_000); onReady(); } };
-  rec.onspeechstart = () => { if (session === me) wait(20_000); };
-  rec.onresult = (e) => {
-    if (session !== me) return;
-    const versions = versionsOf(e.results);
-    if (!versions.length) return;
-    heard = true;
-    wait(8000);
-    onHeard(versions);
-  };
-  rec.onerror = (e) => { problem = ENDS[e.error] ?? 'failed'; };
-  rec.onend = () => me.close(heard ? 'done' : problem ?? 'silent');
-  // The first time, this also covers the question about the microphone.
-  wait(60_000);
-  try {
-    rec.start();
-  } catch {
-    me.close('failed');
-  }
+  await attempt(false);
 }
 
 /** Stops now. With `drop`, nothing more is reported. */

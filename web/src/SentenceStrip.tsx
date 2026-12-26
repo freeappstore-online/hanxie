@@ -35,9 +35,12 @@ export function SentenceStrip({ sentence, steps, written, filled, showPinyin, sh
     const el = box.current;
     const word = el?.querySelector<HTMLElement>('[data-current="true"]');
     if (!el || !word) return;
-    const top = word.offsetTop - (el.clientHeight - word.offsetHeight) / 2;
+    // At the largest sizes one word can be taller than the strip: then its character stays in view.
+    const at = word.offsetHeight > el.clientHeight ? word.querySelector<HTMLElement>('[data-now="true"]') ?? word : word;
+    const from = at.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    const top = from - (el.clientHeight - at.offsetHeight) / 2;
     el.scrollTo({ top: Math.max(0, top) });
-  }, [now?.word, sentence.id]);
+  }, [now?.word, now?.at, sentence.id]);
 
   return (
     <div ref={box} className="relative min-h-22 touch-pan-y overflow-y-auto overscroll-contain">
@@ -50,32 +53,32 @@ export function SentenceStrip({ sentence, steps, written, filled, showPinyin, sh
           const spoken = w.py || w.t;
           const parts = showChars && w.chars?.length === chars.length ? w.chars : null;
           return (
-            <span key={i} className="flex items-stretch">
+            <span key={i} className="flex max-w-full items-stretch">
               <button
                 type="button"
                 data-current={current}
                 onClick={() => onHear(i)}
                 aria-label={`Hear ${spoken}${w.gloss && (showMeaning || done) ? `, ${w.gloss}${parts ? ` (${parts.filter(Boolean).join(' + ')})` : ''}` : ''}`}
-                className={`flex min-h-11 min-w-11 flex-col items-center rounded-md border-0 px-1 py-0.5 text-ink ${current ? 'bg-accent-soft' : 'bg-transparent'} ${speaking === i ? 'outline-2 outline-accent' : ''}`}
+                className={`flex min-h-11 min-w-11 max-w-full flex-col items-center rounded-md border-0 px-1 py-0.5 text-ink ${current ? 'bg-accent-soft' : 'bg-transparent'} ${speaking === i ? 'outline-2 outline-accent' : ''}`}
               >
-                <span className={`whitespace-nowrap text-base font-bold leading-snug text-accent-deep ${big ? 'roomy:text-xl' : ''}`}>{showPinyin || done ? w.py || '\u00a0' : '• • •'}</span>
-                <span className="flex items-start gap-0.5">
+                <span className={`t-py max-w-full wrap-anywhere text-[calc(1rem*var(--py-size))] font-bold leading-snug text-accent-deep ${big ? 'roomy:text-[calc(1.25rem*var(--py-size))]' : ''}`}>{showPinyin || done ? w.py || '\u00a0' : '• • •'}</span>
+                <span className="flex flex-wrap items-start justify-center gap-0.5">
                   {chars.every(isHan) ? chars.map((c, at) => {
                     const step = steps.findIndex((s) => s.word === i && s.at === at);
                     const shown = step < 0 || step < written || filled.has(step);
                     return (
-                      <span key={at} className="flex flex-col items-center">
-                        <span lang="zh-CN" data-shown={shown} className={`font-hanzi flex h-8 w-8 items-center justify-center rounded-sm border text-2xl leading-none ${big ? 'roomy:h-11 roomy:w-11 roomy:text-4xl' : ''} ${step === written ? 'border-2 border-accent' : shown || showHanzi ? 'border-transparent' : 'border-dashed border-line-strong'} ${shown ? '' : 'text-muted'} ${missed?.includes(`${i}:${at}`) ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}`}>
+                      <span key={at} data-now={step >= 0 && step === written} className="flex flex-col items-center">
+                        <span lang="zh-CN" data-shown={shown} className={`t-zh flex h-[1.334em] w-[1.334em] items-center justify-center rounded-sm border text-[calc(1.5rem*var(--zh-size))] leading-none ${big ? 'roomy:h-[1.223em] roomy:w-[1.223em] roomy:text-[calc(2.25rem*var(--zh-size))]' : ''} ${step === written ? 'border-2 border-accent' : shown || showHanzi ? 'border-transparent' : 'border-dashed border-line-strong'} ${shown ? '' : 'text-muted'} ${missed?.includes(`${i}:${at}`) ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}`}>
                           {shown || showHanzi ? c : ''}
                         </span>
-                        {parts && <span data-part className="max-w-[4.5rem] px-px text-center text-[0.6875rem] leading-tight text-muted">{showMeaning || shown ? parts[at] : '?'}</span>}
+                        {parts && <span data-part className="t-gl max-w-[calc(4.5rem*var(--gl-size))] px-px text-center text-[calc(0.6875rem*var(--gl-size))] leading-tight text-muted">{showMeaning || shown ? parts[at] : '?'}</span>}
                       </span>
                     );
-                  }) : <span lang="zh-CN" className="flex h-8 items-center text-xl">{w.t}</span>}
+                  }) : <span lang="zh-CN" className="t-zh flex min-h-8 items-center text-[calc(1.25rem*var(--zh-size))]">{w.t}</span>}
                 </span>
-                {!oneWord && <span className={`text-balance text-xs leading-tight ${parts ? 'mt-0.5 w-full max-w-44 border-t border-line-strong pt-0.5 font-semibold text-ink' : 'max-w-32 text-muted'} ${big ? 'roomy:text-sm' : ''}`}>{showMeaning || done ? w.gloss : '?'}</span>}
+                {!oneWord && <span className={`t-gl text-balance text-[calc(0.75rem*var(--gl-size))] leading-tight ${parts ? 'mt-0.5 w-full max-w-[calc(11rem*var(--gl-size))] border-t border-line-strong pt-0.5 font-semibold text-ink' : 'max-w-[calc(8rem*var(--gl-size))] text-muted'} ${big ? 'roomy:text-[calc(0.875rem*var(--gl-size))]' : ''}`}>{showMeaning || done ? w.gloss : '?'}</span>}
               </button>
-              {w.after && <span className="self-center pb-1 text-xl" lang="zh-CN">{w.after}</span>}
+              {w.after && <span className="t-zh self-center pb-1 text-[calc(1.25rem*var(--zh-size))]" lang="zh-CN">{w.after}</span>}
             </span>
           );
         })}

@@ -40,7 +40,7 @@
   --radius-lg: var(--radius-lg, var(--radius));
   --shadow-sm: var(--shadow);
   --shadow-lg: var(--shadow-lg);
-  --font-hanzi: "Kaiti SC", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-hanzi: var(--zh-font);
 }
 
 @theme {
@@ -98,6 +98,9 @@
   --shadow-lg: var(--shadow);
   --font-display: "Fraunces", Georgia, serif;
   font-family: "Manrope", system-ui, sans-serif;
+  /* Fonts and sizes of the sentences, changed in Settings (TextStyle.tsx). */
+  --zh-font: "Kaiti SC", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --zh-size: 1; --py-size: 1; --gl-size: 1; --en-size: 1;
 }
 
 /* Dark mode: the SDK sets data-theme="dark" on <html> when the system is dark
@@ -177,3 +180,17 @@ body {
 #root header { padding-block: 0; }
 #root header a { position: relative; height: 40px; }
 #root header a::after { content: ""; position: absolute; inset: 0 0 -4px; }
+
+/* The four kinds of text in a sentence: characters, pinyin, meanings, translation. */
+.t-zh { font-family: var(--zh-font); }
+.t-py { font-family: var(--py-font, inherit); }
+.t-gl { font-family: var(--gl-font, inherit); }
+.t-en { font-family: var(--en-font, inherit); }
+
+/* Settings: the title and updates first, then Fonts and sizes, then the rest. */
+.settings-page > div { display: flex; flex-direction: column; }
+.settings-page > div > * { order: 2; }
+.settings-page > div > :is(:first-child, [aria-label="App updates"]) { order: 0; }
+.settings-page > div > .text-settings { order: 1; }
+/* On that page a cross to close it takes the place of the cog. */
+#root header:has([data-close-settings]) a[aria-label="Settings"] { display: none; }
