@@ -50,6 +50,8 @@ const send = (m: ToEar, move: Transferable[] = []) => worker?.postMessage(m, mov
 export const mendEar = () => { broken = false; };
 
 export interface EarEvents {
+  /** Go on after a pause, until it is told to end. */
+  long: boolean;
   /** The microphone is open. */
   onOpen: () => void;
   /** The recognizer has started, and hears what was said meanwhile. */
@@ -69,7 +71,7 @@ export interface Ear {
 }
 
 /** Opens the microphone and listens for one sentence. */
-export function openEar({ onOpen, onReady, onWords, onDone, onFail }: EarEvents): Ear {
+export function openEar({ long, onOpen, onReady, onWords, onDone, onFail }: EarEvents): Ear {
   const id = ++count;
   let over = false;
   let loudest = 0;
@@ -98,7 +100,7 @@ export function openEar({ onOpen, onReady, onWords, onDone, onFail }: EarEvents)
   };
   onMessage = hear;
   warmEar();
-  send({ type: 'start', id });
+  send({ type: 'start', id, long });
 
   const open = async () => {
     const got = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });

@@ -54,6 +54,14 @@ export function useSettingDefinitions(): SettingDefinition[] {
     ...(voices.length > 1
       ? [{ key: 'voice', label: 'Voice', type: 'select', default: '', options: [{ value: '', label: 'Best on this phone' }, ...voices.map((v) => ({ value: v.voiceURI, label: `${v.name} (${v.lang})` }))] } satisfies SettingDefinition]
       : []),
+    {
+      key: 'speakBy', label: 'How to speak', type: 'select', default: 'sentence',
+      description: 'On the Speak page. Word by word waits at each word until you say it right.',
+      options: [
+        { value: 'sentence', label: 'The whole sentence' },
+        { value: 'word', label: 'Word by word' },
+      ],
+    },
     { key: 'sayPasses', label: 'Saying it right passes the sentence', type: 'toggle', default: true, description: 'On the Write page. Off lets you say it and then finish writing it.' },
     { key: 'autoNext', label: 'Go straight to the next sentence', type: 'toggle', default: true, description: 'Off stops after each sentence, to show slips and let you say it.' },
   ], [voices]);

@@ -3,7 +3,7 @@
 import { type Recognizer, type Stream, createOnlineRecognizer, startEngine } from '../generated/ear-engine';
 import VOICE from '../generated/voice.json';
 
-export type ToEar = { type: 'load' } | { type: 'start'; id: number } | { type: 'sound'; id: number; rate: number; sound: Float32Array } | { type: 'finish'; id: number } | { type: 'drop' };
+export type ToEar = { type: 'load' } | { type: 'start'; id: number; long: boolean } | { type: 'sound'; id: number; rate: number; sound: Float32Array } | { type: 'finish'; id: number } | { type: 'drop' };
 export type FromEar = { type: 'ready' } | { type: 'failed'; why: string } | { type: 'words'; id: number; text: string } | { type: 'end'; id: number };
 
 const post = (m: FromEar) => (self as unknown as Worker).postMessage(m);
@@ -14,7 +14,7 @@ const QUIET = 1.6;
 const TAIL = 1.3;
 
 let recognizer: Recognizer | null = null;
-let now: { id: number; stream: Stream; rate: number; text: string; heard: number; changed: number } | null = null;
+let now: { id: number; long: boolean; stream: Stream; rate: number; text: string; heard: number; changed: number } | null = null;
 
 async function read(name: string) {
   const file = VOICE.files.find((f) => f.name === name)!;
@@ -70,10 +70,10 @@ function finish() {
 function take(m: ToEar) {
   if (m.type === 'start') {
     drop();
-    now = { id: m.id, stream: recognizer!.createStream(), rate: 0, text: '', heard: 0, changed: 0 };
+    now = { id: m.id, long: m.long, stream: recognizer!.createStream(), rate: 0, text: '', heard: 0, changed: 0 };
   } else if (m.type === 'sound' && now?.id === m.id) {
     hear(m.sound, m.rate);
-    if (now.text && now.heard - now.changed > QUIET) finish();
+    if (!now.long && now.text && now.heard - now.changed > QUIET) finish();
   } else if (m.type === 'finish' && now?.id === m.id) finish();
   else if (m.type === 'drop') drop();
 }

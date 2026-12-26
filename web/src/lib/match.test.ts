@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Dict } from './data';
 import { LIBRARY } from './library';
-import { judge, numberWords, spokenForms } from './match';
+import { follow, judge, numberWords, spokenForms } from './match';
 import { analyse } from './segment';
 import { sentenceText } from './types';
 
@@ -70,5 +70,63 @@ describe('what was heard', () => {
     expect(fits('我想喝水。', '我想')).toBe('我想');
     expect(fits('我用WeChat。', '我用WeChat')).toBe('我用WeChat');
     expect(fits('现在八点。', '现在8点')).toBe('现在八点');
+  });
+});
+
+describe('what stands under each character', () => {
+  const under = (id: string, heard: string) => Object.entries(say(id, heard).under).map(([k, v]) => `${k}=${v.map((u) => u.t + { right: '', near: '?', wrong: '!', around: '~' }[u.fit] + (u.extra ? '+' : '')).join('')}`).join(' ');
+  it('puts what was heard with the character it was said for', () => {
+    expect(under('我想喝水。', '我想喝水')).toBe('0:0=我 1:0=想 2:0=喝 3:0=水');
+    expect(under('我想喝水。', '我想喝茶')).toBe('0:0=我 1:0=想 2:0=喝 3:0=茶!');
+    expect(under('他是我朋友。', '她是我朋友')).toBe('0:0=她 1:0=是 2:0=我 3:0=朋 3:1=友');
+  });
+  it('fills the sentence from its start while it is being said', () => {
+    expect(under('我想喝水。', '我')).toBe('0:0=我');
+    expect(under('我想喝水。', '我要')).toBe('0:0=我 1:0=要!');
+    expect(under('谢谢。', '谢')).toBe('0:0=谢');
+    expect(under('我想喝水。', '他')).toBe('0:0=他!');
+  });
+  it('leaves out what was not heard and keeps extra words with the character before them', () => {
+    expect(under('我想喝水。', '我喝水')).toBe('0:0=我 2:0=喝 3:0=水');
+    expect(under('我想喝水。', '我不想喝水')).toBe('0:0=我不!+ 1:0=想 2:0=喝 3:0=水');
+    expect(under('我想喝水。', '嗯我想喝水啊')).toBe('0:0=嗯~+我 1:0=想 2:0=喝 3:0=水啊~+');
+  });
+  it('tells a sound that is easy to mix up from a wrong one', () => {
+    expect(under('我想喝水。', '我想喝岁')).toBe('0:0=我 1:0=想 2:0=喝 3:0=岁?');
+  });
+  it('keeps digits and letters with their word', () => {
+    expect(under('我用WeChat。', '我用微信')).toBe('0:0=我 1:0=用 2:-1=微~信~');
+    expect(under('我家有3口人。', '我家有三口人')).toContain('=三');
+  });
+});
+
+describe('saying it word by word', () => {
+  const go = (id: string, heard: string | string[], word = 0, used = 0) => {
+    const f = follow(words(id), { word, used }, [heard].flat(), dict);
+    return `${f.word}/${f.used} ${Object.entries(f.under).map(([k, v]) => `${k}=${v.map((u) => u.t + { right: '', near: '?', wrong: '!', around: '~' }[u.fit]).join('')}`).join(' ')}`.trim();
+  };
+  it('goes on only when the word was said right', () => {
+    expect(go('我想喝水。', '我')).toBe('1/1 0:0=我');
+    expect(go('我想喝水。', '他')).toBe('0/0 0:0=他!');
+    expect(go('我想喝水。', '他我')).toBe('1/2 0:0=我');
+    expect(go('我想喝水。', '我要', 1, 1)).toBe('1/1 1:0=要!');
+    expect(go('我想喝水。', '我要想', 1, 1)).toBe('2/3 1:0=想');
+    expect(go('我想喝水。', '我想喝水')).toBe('4/4 0:0=我 1:0=想 2:0=喝 3:0=水');
+    expect(go('我想喝水。', '水', 2)).toBe('2/0 2:0=水!');
+    expect(go('我想喝水。', '岁', 3)).toBe('3/0 3:0=岁?');
+  });
+  it('waits for every character of a longer word', () => {
+    expect(go('他是我朋友。', '她是我朋')).toBe('3/3 0:0=她 1:0=是 2:0=我 3:0=朋');
+    expect(go('他是我朋友。', '朋水', 3)).toBe('3/0 3:0=朋 3:1=水!');
+    expect(go('他是我朋友。', '朋水朋', 3)).toBe('3/0 3:0=朋');
+    expect(go('他是我朋友。', '朋水朋友', 3)).toBe('4/4 3:0=朋 3:1=友');
+  });
+  it('takes the best of several versions, digits and other letters', () => {
+    expect(go('我想喝水。', ['我水', '我想'])).toBe('2/2 0:0=我 1:0=想');
+    expect(go('现在八点。', '现在8点')).toMatch(/^3\/4|^2\/4/);
+    expect(go('我用WeChat。', '我用微信')).toBe('3/4 0:0=我 1:0=用 2:-1=微信');
+  });
+  it('gets through every library sentence', () => {
+    for (const s of LIBRARY) expect(follow(s.words, { word: 0, used: 0 }, [sentenceText(s).replace(/[^\p{Script=Han}]/gu, '')], new Map()).word, s.id).toBe(s.words.length);
   });
 });

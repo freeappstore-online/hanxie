@@ -78,8 +78,12 @@ export interface Verdict {
   missed: string[];
   /** For each piece of what was heard: it fits the sentence, it doesn't, or it was said around it. */
   fits: Fit[];
+  /** For each piece of what was heard: the character of the sentence it belongs to, as "word:place". */
+  places: (string | null)[];
 }
 export type Fit = 'right' | 'wrong' | 'around';
+/** Under a character: 'near' is a sound that is easy to mix up with the right one, 'extra' has no character of its own. */
+export interface Under { t: string; fit: Fit | 'near'; extra?: boolean }
 /** What was heard, piece by piece. */
 export interface Piece { t: string; fit: Fit }
 
@@ -108,17 +112,22 @@ function align(target: Token[], heard: string[], dict: Dict): Verdict {
   const cost = Math.min(...ends);
   const missed: string[] = [];
   const fits = heard.map((): Fit => 'around');
+  const places = heard.map((): string | null => null);
   let i = target.length;
   let j = ends.lastIndexOf(cost);
   while (i > 0) {
     const a = target[i - 1];
     const key = `${a.word}:${a.at}`;
-    if (j > 0 && best[i][j] === best[i - 1][j - 1] + swap(a.t, heard[j - 1])) {
+    const leave = best[i][j] === best[i - 1][j] + leaveOut(a.t);
+    const pair = j > 0 && best[i][j] === best[i - 1][j - 1] + swap(a.t, heard[j - 1]);
+    // While the sentence is still being said, its end is what's missing: of two equal ways, what was heard goes to the earliest characters.
+    if (pair && !(leave && i > j)) {
       const off = swap(a.t, heard[j - 1]);
       if (off > 0) missed.push(key);
       fits[j - 1] = off >= 1 ? 'wrong' : 'right';
+      places[j - 1] = key;
       i--; j--;
-    } else if (best[i][j] === best[i - 1][j] + leaveOut(a.t)) {
+    } else if (leave) {
       if (!latin(a.t)) missed.push(key);
       i--;
     } else {
@@ -126,10 +135,48 @@ function align(target: Token[], heard: string[], dict: Dict): Verdict {
       j--;
     }
   }
-  return { pass: heard.length > 0 && cost <= allowed(target.filter((x) => !latin(x.t)).length), cost, missed: missed.reverse(), fits };
+  // Words said around it can still hold the start of the sentence (我 in 我不想), or stand for a word in other letters (微信 for WeChat).
+  const taken = new Set(places);
+  const keyOf = (x: Token) => `${x.word}:${x.at}`;
+  let from = 0;
+  let begun = false;
+  for (let h = 0; h < heard.length && places[h] === null; h++) {
+    const k = target.findIndex((x, n) => n >= from && !taken.has(keyOf(x)) && target.slice(n).some((y) => taken.has(keyOf(y))) && target.slice(0, n).every((y) => !taken.has(keyOf(y))) && swap(x.t, heard[h]) === 0);
+    if (k >= 0) {
+      places[h] = keyOf(target[k]);
+      fits[h] = 'right';
+      missed.splice(missed.indexOf(keyOf(target[k])), 1);
+      from = k + 1;
+      begun = true;
+    } else if (begun) fits[h] = 'wrong';
+  }
+  heard.forEach((_, h) => {
+    if (places[h] !== null || h === 0 || places[h - 1] === null) return;
+    const before = target.findIndex((x) => keyOf(x) === places[h - 1]);
+    const next = latin(target[before].t) ? target[before] : target[before + 1];
+    if (!next || !latin(next.t) || (next !== target[before] && taken.has(keyOf(next)))) return;
+    places[h] = keyOf(next);
+    fits[h] = 'around';
+  });
+  return { pass: heard.length > 0 && cost <= allowed(target.filter((x) => !latin(x.t)).length), cost, missed: missed.reverse(), fits, places };
 }
 
-export type Judged = Omit<Verdict, 'fits'> & { heard: Piece[] };
+export type Judged = Omit<Verdict, 'fits' | 'places'> & {
+  heard: Piece[];
+  /** What was heard for each character of the sentence, by "word:place". Words said in between stand with the character before them. */
+  under: Record<string, Under[]>;
+};
+
+function underCharacters(heard: Piece[], places: (string | null)[], missed: string[]): Record<string, Under[]> {
+  const under: Record<string, Under[]> = {};
+  let at = places.find((p) => p !== null) ?? '0:0';
+  heard.forEach(({ t, fit }, i) => {
+    const own = places[i];
+    at = own ?? at;
+    (under[at] ??= []).push(own === null || own === undefined ? { t, fit, extra: true } : { t, fit: fit === 'right' && missed.includes(own) ? 'near' : fit });
+  });
+  return under;
+}
 
 /** Compares a sentence with one or more versions of what was heard, and keeps the best. */
 export function judge(words: Word[], versions: string[], dict: Dict): Judged {
@@ -139,8 +186,75 @@ export function judge(words: Word[], versions: string[], dict: Dict): Judged {
   }));
   let result: Judged | null = null;
   for (const heard of versions) for (const form of spokenForms(heard)) for (const target of targets) {
-    const { fits, ...v } = align(target, tokens(form).map((x) => x.t), dict);
-    if (!result || v.cost < result.cost) result = { ...v, heard: pieces(form).map((p, i) => ({ ...p, fit: fits[i] ?? 'around' })) };
+    const { fits, places, ...v } = align(target, tokens(form).map((x) => x.t), dict);
+    if (result && v.cost >= result.cost) continue;
+    const all = pieces(form).map((p, i) => ({ ...p, fit: fits[i] ?? 'around' }));
+    result = { ...v, heard: all, under: underCharacters(all, places, v.missed) };
   }
-  return result ?? { pass: false, cost: Infinity, missed: [], heard: [] };
+  return result ?? { pass: false, cost: Infinity, missed: [], heard: [], under: {} };
+}
+
+/** How far a sentence said word by word has come. */
+export interface Followed {
+  /** The word to say now; the number of words once all are said. */
+  word: number;
+  /** How many pieces of what was heard belong to the words before it. */
+  used: number;
+  /** What was heard, by "word:place", for the words said right and for the one to say now. */
+  under: Record<string, Under[]>;
+}
+
+/** Goes on from a word for as long as the words are said right, in order. Whatever else was said stands under the word that is still to come. */
+export function follow(words: Word[], from: { word: number; used: number }, versions: string[], dict: Dict): Followed {
+  let best: Followed | null = null;
+  for (const version of versions) for (const form of spokenForms(version)) {
+    const heard = tokens(form).map((x) => x.t);
+    const now = followOne(words, from, heard, dict);
+    if (!best || now.word > best.word) best = now;
+  }
+  return best ?? { ...from, under: {} };
+}
+
+function followOne(words: Word[], from: { word: number; used: number }, heard: string[], dict: Dict): Followed {
+  const under: Record<string, Under[]> = {};
+  let { word } = from;
+  let used = Math.min(from.used, heard.length);
+  const waysOf = (w: number) => [...new Set(spokenForms(words[w].t))].map((f) => tokens(f, w));
+  const same = (a: string, b: string) => difference(a, b, dict) === 0;
+  /** Where the word is said from here on. */
+  const find = (w: number, start: number) => {
+    for (let at = start; at < heard.length; at++) for (const way of waysOf(w)) {
+      if (way.length && at + way.length <= heard.length && way.every((x, k) => same(x.t, heard[at + k]))) return { at, way };
+    }
+    return null;
+  };
+  while (word < words.length) {
+    const ways = waysOf(word);
+    if (!ways[0].length) { word++; continue; }
+    const hit = find(word, used);
+    if (hit) {
+      hit.way.forEach((x, k) => { under[`${word}:${x.at}`] = [...(x.at < 0 ? under[`${word}:-1`] ?? [] : []), { t: heard[hit.at + k], fit: 'right' }]; });
+      used = hit.at + hit.way.length;
+    } else if (ways[0].some((x) => latin(x.t)) && used < heard.length) {
+      // A name in other letters is heard in many ways, so anything said for it counts.
+      const next = word + 1 < words.length ? find(word + 1, used + 1) : null;
+      const end = next?.at ?? heard.length;
+      under[`${word}:-1`] = heard.slice(used, end).map((t) => ({ t, fit: 'right' }));
+      used = end;
+    } else break;
+    word++;
+  }
+  if (word < words.length) {
+    const way = waysOf(word)[0];
+    const rest = heard.slice(used);
+    // The start of the word, or else the last that was said in its place.
+    let k = Math.min(way.length - 1, rest.length);
+    while (k > 0 && !rest.slice(-k).every((t, i) => same(way[i].t, t))) k--;
+    const tail = k > 0 ? rest.slice(-k) : rest.slice(-way.length);
+    tail.forEach((t, i) => {
+      const off = difference(way[i].t, t, dict);
+      (under[`${word}:${way[i].at}`] ??= []).push({ t, fit: off === 0 ? 'right' : off < 1 ? 'near' : 'wrong' });
+    });
+  }
+  return { word, used, under };
 }

@@ -3,7 +3,7 @@ import { useToast } from '@freeappstore/sdk/ui';
 import { Icon } from './icons';
 import { loadDict } from './lib/data';
 import { type ListenEnd, canListen, finishListening, isListening, listen, stopListening } from './lib/listen';
-import { type Judged, type Piece, judge, pieces } from './lib/match';
+import { type Judged, type Piece, type Under, follow, judge, pieces } from './lib/match';
 import { voiceStep } from './lib/voice';
 import { withToneChanges } from './lib/pinyin';
 import { update } from './lib/progress';
@@ -93,10 +93,19 @@ const HELPED = new Set<ListenEnd>(['deaf', 'unclear', 'stuck', 'off', 'network',
 
 export interface Saying {
   mic: 'off' | 'opening' | 'on';
-  heard: { pieces: Piece[]; verdict: Judged | null } | null;
+  heard: {
+    pieces: Piece[];
+    verdict: Judged | null;
+    /** What was heard for each character, by "word:place". */
+    under: Record<string, Under[]>;
+  } | null;
   problem: string;
   slow: 'opening' | 'quiet' | null;
   saidRight: boolean;
+  /** Said word by word: the word to say now. */
+  word: number;
+  /** Leaves the word to say now, and goes on with the next. */
+  skipWord: () => void;
   /** Starts listening, or stops. */
   toggle: () => void;
   /** Takes the result of the last try away. */
@@ -104,6 +113,10 @@ export interface Saying {
 }
 
 export interface SayingOptions {
+  /** One word after the other: it goes on only when a word was said right. */
+  byWord?: boolean;
+  /** All words were said or skipped, and at least one was skipped. */
+  onSkipped?: () => void;
   /** What still helps when speech can't be recognized at all. */
   instead: string;
   /** The sentence was said right. */
@@ -112,8 +125,12 @@ export interface SayingOptions {
   onSettled: () => void;
 }
 
+/** Before the dictionary is there, only the same character is known to be right; the others may still turn out to sound the same. */
+const notCompared = (under: Record<string, Under[]>) =>
+  Object.fromEntries(Object.entries(under).map(([k, v]) => [k, v.map((u): Under => (u.fit === 'right' ? u : { ...u, fit: 'around' }))]));
+
 /** Listens to the sentence and compares what was heard, as it comes in. */
-export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: SayingOptions): Saying {
+export function useSaying(sentence: Sentence, { instead, onRight, onSettled, byWord = false, onSkipped }: SayingOptions): Saying {
   const [mic, setMic] = useState<Saying['mic']>('off');
   const [heard, setHeard] = useState<Saying['heard']>(null);
   const [slow, setSlow] = useState<Saying['slow']>(null);
@@ -121,6 +138,12 @@ export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: S
   const [saidRight, setSaidRight] = useState(false);
   const alive = useAlive();
   const right = useRef(false);
+  const [word, setWord] = useState(0);
+  // Where the words said so far end, in the sentence and in what this opening of the microphone heard.
+  const at = useRef({ word: 0, used: 0 });
+  const skipped = useRef(false);
+  const stopped = useRef(false);
+  const lastHeard = useRef(0);
   const text = sentenceText(sentence);
   const settled = useRef(onSettled);
   settled.current = onSettled;
@@ -139,16 +162,85 @@ export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: S
     if (alive.current) settled.current();
   };
 
+  /** All words are behind it. */
+  const wordsOver = () => {
+    if (right.current) return;
+    if (!skipped.current) return void heardRight();
+    right.current = true;
+    onSkipped?.();
+    void finishListening().then(() => { if (alive.current) settled.current(); });
+  };
+
+  const moveTo = (next: { word: number; used: number }) => {
+    at.current = next;
+    setWord(next.word);
+    if (next.word >= sentence.words.length) wordsOver();
+  };
+
+  const skipWord = () => {
+    if (right.current) return;
+    skipped.current = true;
+    const from = at.current.word;
+    setHeard((was) => was && { ...was, under: Object.fromEntries(Object.entries(was.under).filter(([k]) => !k.startsWith(`${from}:`))) });
+    moveTo({ word: from + 1, used: lastHeard.current });
+  };
+
+  /** Listens on through pauses. Words that were said right stay, also when the microphone closes and is opened again. */
+  const listenByWord = (again: boolean) => {
+    let last: Promise<void> = Promise.resolve();
+    let any = false;
+    at.current = { ...at.current, used: 0 };
+    lastHeard.current = 0;
+    if (!again) setMic('opening');
+    void listen({
+      long: true,
+      onReady: () => { if (alive.current) { setMic('on'); setSlow(null); } },
+      onSlow: (what) => { if (alive.current && !again) setSlow(what); },
+      onHeard: (versions) => {
+        if (!alive.current || right.current) return;
+        any = true;
+        lastHeard.current = pieces(versions[0]).length;
+        last = loadDict(new Set([...text, ...versions.join('')].filter(isHan))).catch(() => new Map()).then((dict) => {
+          if (!alive.current || right.current) return;
+          const from = at.current;
+          const now = follow(sentence.words, from, versions, dict);
+          setHeard((was) => ({
+            pieces: pieces(versions[0]),
+            verdict: null,
+            under: { ...Object.fromEntries(Object.entries(was?.under ?? {}).filter(([k]) => +k.split(':')[0] < from.word)), ...now.under },
+          }));
+          if (now.word > from.word) moveTo({ word: now.word, used: now.used });
+        });
+      },
+      onEnd: (why) => {
+        if (!alive.current) return;
+        void last.then(() => {
+          if (!alive.current || right.current) return;
+          // Phones close the microphone after a pause; while words are coming, it opens again.
+          if (why === 'done' && any && !stopped.current) return listenByWord(true);
+          setMic('off');
+          if (why !== 'done' && !(again && why !== 'silent')) explain(why);
+        });
+      },
+    });
+  };
+
   const toggle = () => {
-    if (mic !== 'off') return stopListening();
-    setHeard(null);
+    if (mic !== 'off') {
+      stopped.current = true;
+      return stopListening();
+    }
+    stopped.current = false;
     setProblem('');
     setSlow(null);
+    if (byWord) return canListen() ? listenByWord(false) : explain('failed');
+    setHeard(null);
     setSaidRight(false);
     right.current = false;
     if (!canListen()) return explain('failed');
     let last: Promise<void> = Promise.resolve();
     let turn = 0;
+    let compared = false;
     setMic('opening');
     void listen({
       onReady: () => { if (alive.current) { setMic('on'); setSlow(null); } },
@@ -159,13 +251,18 @@ export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: S
         // Shown as it comes in; what fits and what doesn't follows as soon as it is compared.
         setHeard((was) => {
           const now = pieces(versions[0]);
-          return { pieces: now.map((p, i) => (was?.pieces[i]?.t === p.t ? was.pieces[i] : p)), verdict: null };
+          return {
+            pieces: now.map((p, i) => (was?.pieces[i]?.t === p.t ? was.pieces[i] : p)),
+            verdict: null,
+            under: compared ? was?.under ?? {} : notCompared(judge(sentence.words, versions, new Map()).under),
+          };
         });
         // Without the dictionary (offline), only the same characters count.
         last = loadDict(new Set([...text, ...versions.join('')].filter(isHan))).catch(() => new Map()).then((dict) => {
           if (!alive.current || right.current || mine !== turn) return;
           const verdict = judge(sentence.words, versions, dict);
-          setHeard({ pieces: verdict.heard, verdict });
+          compared = true;
+          setHeard({ pieces: verdict.heard, verdict, under: verdict.under });
           if (verdict.pass) void heardRight();
         });
       },
@@ -180,7 +277,7 @@ export function useSaying(sentence: Sentence, { instead, onRight, onSettled }: S
     });
   };
 
-  return { mic, heard, problem, slow, saidRight, toggle, clear: () => { setHeard(null); setProblem(''); } };
+  return { mic, heard, problem, slow, saidRight, word, skipWord, toggle, clear: () => { setHeard(null); setProblem(''); } };
 }
 
 /** What the microphone is doing and what it heard: right in green, wrong in red. */
@@ -189,8 +286,8 @@ export function HeardLine({ saying: { mic, heard, problem, slow, saidRight }, cl
     <p role="status" data-said={saidRight} className={`m-0 leading-snug ${className} ${saidRight ? 'font-semibold text-accent-deep' : 'text-ink'}`}>
       {saidRight ? <span className="mr-2 inline-flex items-center gap-1 align-middle"><Icon name="check" size={18} />That’s right!</span>
         : problem || (mic === 'opening' ? (slow ? 'Still opening. If your phone asks, allow the microphone and speech recognition.' : 'Opening the microphone…')
-          : mic === 'on' && !heard ? (slow ? 'Listening, but no words yet. Say it a little louder.' : 'Listening. Say the whole sentence')
-            : mic === 'off' && heard ? 'Not quite. ' : '')}
+          : mic === 'on' && !heard ? (slow ? 'Listening, but no words yet. Say it a little louder.' : 'Listening. Say the sentence')
+            : mic === 'off' && heard ? (heard.verdict ? 'Not quite. ' : 'Tap the microphone to go on. ') : '')}
       {heard && !problem && (
         <span className="text-muted">Heard: <span lang="zh-CN" data-heard className="t-zh text-[calc(1.5rem*var(--zh-size))] font-normal leading-tight text-ink">
           {heard.pieces.map((p, i) => <span key={i} data-fit={p.fit} className={p.fit === 'right' ? 'text-accent-deep' : p.fit === 'wrong' ? 'bg-danger-soft underline decoration-danger decoration-2 underline-offset-4' : ''}>{p.t}</span>)}

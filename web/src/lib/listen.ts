@@ -25,11 +25,13 @@ const ENDS: Record<string, ListenEnd> = {
   'no-speech': 'silent', aborted: 'silent', 'not-allowed': 'denied', 'service-not-allowed': 'off', 'audio-capture': 'busy', network: 'network', 'language-not-supported': 'language',
 };
 
-interface Session { rec: Recognizer | null; ear: Ear | null; over: Promise<void>; close: (why: ListenEnd) => void }
+interface Session { long: boolean; rec: Recognizer | null; ear: Ear | null; over: Promise<void>; close: (why: ListenEnd) => void }
 let session: Session | null = null;
 export const isListening = () => !!session;
 
 export interface Listener {
+  /** Keep listening through pauses, for a sentence said word by word. */
+  long?: boolean;
   /** The microphone is open. */
   onReady: () => void;
   /** It is taking long: to open, or to hear a first word. */
@@ -49,7 +51,7 @@ function versionsOf(results: ResultEvent['results']): string[] {
 const pause = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
 
 /** Listens for one sentence. Call it from a tap. */
-export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Promise<void> {
+export async function listen({ long = false, onReady, onSlow, onHeard, onEnd }: Listener): Promise<void> {
   stopListening(true);
   const Recognition = ctor();
   if (!Recognition && !hasEar()) return onEnd('failed');
@@ -58,6 +60,7 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
   const after = (ms: number, run: () => void) => { timers.push(window.setTimeout(() => { if (session === me) run(); }, ms)); };
   let resolve = () => {};
   const me: Session = {
+    long,
     rec: null,
     ear: null,
     over: new Promise<void>((r) => { resolve = r; }),
@@ -82,6 +85,7 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
     after(4000, () => onSlow('opening'));
     after(40_000, () => leave('stuck'));
     me.ear = openEar({
+      long,
       onOpen: () => {
         if (session !== me) return;
         opened = true;
@@ -99,7 +103,8 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
         if (session !== me) return;
         heard = true;
         clear();
-        after(12_000, () => leave('done'));
+        if (long) after(20_000, () => leave('silent'));
+        else after(12_000, () => leave('done'));
         onHeard([text]);
       },
       onDone: () => me.close(heard ? 'done' : nothing()),
@@ -143,7 +148,8 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
     };
     const giveUp = (why: ListenEnd) => { me.close(why); rec.abort(); };
     rec.lang = 'zh-CN';
-    rec.continuous = false;
+    // Android repeats itself when it is asked to go on, so there it starts again instead.
+    rec.continuous = long && !/Android/.test(navigator.userAgent);
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     rec.onstart = () => {
@@ -163,7 +169,7 @@ export async function listen({ onReady, onSlow, onHeard, onEnd }: Listener): Pro
       if (!versions.length) return;
       heard = true;
       clear();
-      after(8000, () => giveUp('done'));
+      after(long ? 15_000 : 8000, () => giveUp(long ? 'silent' : 'done'));
       onHeard(versions);
     };
     rec.onerror = (e) => { problem = ENDS[e.error] ?? 'failed'; };
@@ -211,6 +217,7 @@ export async function finishListening(): Promise<void> {
   const was = session;
   if (!was) return;
   if (was.ear) { was.ear.drop(); return was.close('done'); }
-  if (apple()) await Promise.race([was.over, new Promise((r) => setTimeout(r, 2500))]);
+  if (was.long) was.rec?.stop();
+  if (apple() || was.long) await Promise.race([was.over, new Promise((r) => setTimeout(r, 2500))]);
   if (session === was) { was.close('done'); was.rec?.abort(); }
 }
