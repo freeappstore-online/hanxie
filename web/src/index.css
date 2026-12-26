@@ -40,10 +40,11 @@
   --radius-lg: var(--radius-lg, var(--radius));
   --shadow-sm: var(--shadow);
   --shadow-lg: var(--shadow-lg);
-  --font-hanzi: var(--zh-font);
 }
 
 @theme {
+  /* The characters. Settings can change it (TextStyle.tsx). */
+  --font-hanzi: "Kaiti SC", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
   --animate-sdk-fade-in: sdk-fade-in 150ms ease-out;
   --animate-sdk-slide-up: sdk-slide-up 200ms ease-out;
   --animate-sdk-drawer: sdk-drawer 200ms ease-out;
@@ -98,8 +99,7 @@
   --shadow-lg: var(--shadow);
   --font-display: "Fraunces", Georgia, serif;
   font-family: "Manrope", system-ui, sans-serif;
-  /* Fonts and sizes of the sentences, changed in Settings (TextStyle.tsx). */
-  --zh-font: "Kaiti SC", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* Sizes of the sentences, changed in Settings (TextStyle.tsx). */
   --zh-size: 1; --py-size: 1; --gl-size: 1; --en-size: 1;
 }
 
@@ -182,7 +182,7 @@ body {
 #root header a::after { content: ""; position: absolute; inset: 0 0 -4px; }
 
 /* The four kinds of text in a sentence: characters, pinyin, meanings, translation. */
-.t-zh { font-family: var(--zh-font); }
+.t-zh { @apply font-hanzi; }
 .t-py { font-family: var(--py-font, inherit); }
 .t-gl { font-family: var(--gl-font, inherit); }
 .t-en { font-family: var(--en-font, inherit); }

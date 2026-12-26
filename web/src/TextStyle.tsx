@@ -1,8 +1,6 @@
 import { useEffect } from 'react';
 import { type SettingDefinition, useSetting } from '@freeappstore/sdk/ui';
-import { PARTS, type PartKey, SIZE, familyOf, fontsFor, loadFont } from './lib/fonts';
-import { useStore } from './lib/progress';
-import { sentenceText } from './lib/types';
+import { PARTS, type PartKey, SIZE, familyOf, fontsFor } from './lib/fonts';
 
 /** Set in Fonts and sizes, at the top of Settings, instead of in the list of preferences. */
 export const TEXT_SETTINGS: SettingDefinition[] = PARTS.flatMap(({ key, label }): SettingDefinition[] => [
@@ -17,22 +15,19 @@ export function useTextSetting(part: PartKey) {
 }
 
 /** Puts the chosen fonts and sizes on the page, as the variables that index.css and the screens use. */
-export function TextStyle({ typed = '' }: { typed?: string }) {
-  const { own } = useStore();
-  const chars = [...new Set(own.map(sentenceText).join('') + typed)].join('');
-  return <>{PARTS.map(({ key }) => <Part key={key} part={key} chars={key === 'zh' ? chars : ''} />)}</>;
+export function TextStyle() {
+  return <>{PARTS.map(({ key }) => <Part key={key} part={key} />)}</>;
 }
 
-function Part({ part, chars }: { part: PartKey; chars: string }) {
+function Part({ part }: { part: PartKey }) {
   const { font, size } = useTextSetting(part);
   useEffect(() => {
     const root = document.documentElement.style;
+    const name = part === 'zh' ? '--font-hanzi' : `--${part}-font`;
     const family = familyOf(part, font);
-    if (family) root.setProperty(`--${part}-font`, family);
-    else root.removeProperty(`--${part}-font`);
+    if (family) root.setProperty(name, family);
+    else root.removeProperty(name);
     root.setProperty(`--${part}-size`, String(size / 100));
   }, [part, font, size]);
-  // Until it has loaded, or without a connection the first time, the phone's own font stands in.
-  useEffect(() => { loadFont(part, font, chars).catch(() => undefined); }, [part, font, chars]);
   return null;
 }

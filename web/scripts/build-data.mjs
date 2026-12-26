@@ -3,7 +3,6 @@
 //   src/generated/strokes.json   strokes for the characters the library uses (offline from the start)
 //   src/generated/hanzi-writer.js  the drawing library, copied from the same locked packages
 //   public/data/v1/strokes/N.json  strokes for every other character, fetched for added sentences
-//   public/data/v1/fonts/NAME/     the fonts offered in Settings, in the pieces their packages have, fetched when chosen
 //   public/data/v1/dict/N.txt    a shortened CC-CEDICT by first character, used only to split and explain added sentences
 // The build stops when a library word has no entry or a character has no strokes.
 import { createRequire } from 'node:module';
@@ -145,39 +144,6 @@ const CREDIT = '# Adapted (shortened) from CC-CEDICT, https://cc-cedict.org, lic
 mkdirSync(join(publicData, 'dict'), { recursive: true });
 parts.forEach((lines, i) => writeFileSync(join(publicData, 'dict', `${i}.txt`), `${CREDIT}\n${lines.join('\n')}\n`));
 
-// The fonts: src/lib/fonts.ts names the same folders. The files keep their bytes but not the ending .woff2,
-// because every .woff2 would be stored on the phone together with the app.
-const FONTS = [
-  ['kai', 'lxgw-wenkai-webfont', ['lxgwwenkai-regular.css'], 'OFL.txt'],
-  ['song', '@fontsource/noto-serif-sc', ['400.css']],
-  // Its 400.css also has a file of 10 MB with rare characters; the phone's own font shows those.
-  ['hand', '@fontsource/xiaolai', ['chinese-simplified-400.css', 'latin-400.css']],
-  ['brush', '@fontsource/ma-shan-zheng', ['400.css']],
-  ['round', '@fontsource/zcool-kuaile', ['400.css']],
-  ...[['learner', 'andika'], ['book', 'literata'], ['rounded', 'baloo-2'], ['pen', 'mali']]
-    .map(([name, pack]) => [name, `@fontsource/${pack}`, ['latin-400.css', 'latin-ext-400.css', 'latin-700.css', 'latin-ext-700.css']]),
-];
-const fontLicences = [];
-for (const [name, pack, sheets, licence = 'LICENSE'] of FONTS) {
-  const from = join(web, 'data', 'packages', 'node_modules', pack);
-  const to = join(publicData, 'fonts', name);
-  mkdirSync(to, { recursive: true });
-  const list = [];
-  for (const sheet of sheets) {
-    for (const [face] of readFileSync(join(from, sheet), 'utf8').matchAll(/@font-face\s*{[^}]*}/g)) {
-      const file = /url\(['"]?\.\/files\/([\w.-]+)\.woff2/.exec(face)?.[1];
-      const weight = /font-weight:\s*(\d+)/.exec(face)?.[1];
-      const ranges = /unicode-range:\s*([^;}]+)/.exec(face)?.[1].replace(/\s+/g, '');
-      if (!file || !weight || !ranges) throw new Error(`fonts: cannot read ${pack}/${sheet}`);
-      copyFileSync(join(from, 'files', `${file}.woff2`), join(to, `${file}.bin`));
-      list.push([`${file}.bin`, weight, ranges]);
-    }
-  }
-  if (!list.length) throw new Error(`fonts: nothing in ${pack}`);
-  writeFileSync(join(to, 'list.json'), JSON.stringify(list));
-  fontLicences.push(`---- Font: ${pack} ----`, readFileSync(join(from, licence), 'utf8'));
-}
-
 // The licence texts that have to travel with the stroke data and Hanzi Writer.
 const writerDir = dirname(require.resolve('hanzi-writer/package.json'));
 copyFileSync(join(writerDir, 'dist', 'index.esm.js'), join(generated, 'hanzi-writer.js'));
@@ -188,7 +154,6 @@ writeFileSync(join(web, 'public', 'licences.txt'), [
   '', 'Dictionary files (data/v1/dict): shortened from CC-CEDICT, https://cc-cedict.org. Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/', '',
   '---- Hanzi Writer ----', readFileSync(join(writerDir, 'LICENSE'), 'utf8'),
   '---- Arphic Public License ----', readFileSync(join(strokesDir, 'ARPHICPL.TXT'), 'latin1'),
-  ...fontLicences,
 ].join('\n'));
 
 const count = topics.reduce((n, t) => n + t.sentences.length, 0);

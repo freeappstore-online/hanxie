@@ -1,19 +1,10 @@
 {
   "name": "hanxie-sources",
   "private": true,
-  "description": "Hanzi Writer, its stroke data, CC-CEDICT and the fonts, locked here and read by web/scripts/build-data.mjs.",
+  "description": "Hanzi Writer, its stroke data and CC-CEDICT, locked here and read by web/scripts/build-data.mjs.",
   "dependencies": {
-    "@fontsource/andika": "6.0.0",
-    "@fontsource/baloo-2": "6.0.0",
-    "@fontsource/literata": "6.0.0",
-    "@fontsource/ma-shan-zheng": "6.0.0",
-    "@fontsource/mali": "6.0.0",
-    "@fontsource/noto-serif-sc": "6.0.0",
-    "@fontsource/xiaolai": "6.0.0",
-    "@fontsource/zcool-kuaile": "6.0.0",
     "cedict-json": "1.3.20251213",
     "hanzi-writer": "3.7.3",
-    "hanzi-writer-data": "2.0.1",
-    "lxgw-wenkai-webfont": "1.7.0"
+    "hanzi-writer-data": "2.0.1"
   }
 }

@@ -3,7 +3,7 @@ import { ProfilePage, type SettingDefinition } from '@freeappstore/sdk/ui';
 import { About } from './About';
 import { Button } from './Button';
 import { fas } from './fas';
-import { PARTS, type PartKey, SIZE, fontsFor, loadFont } from './lib/fonts';
+import { PARTS, type PartKey, SIZE, fontsFor } from './lib/fonts';
 import { useTextSetting } from './TextStyle';
 
 /** The store's Settings page, with Fonts and sizes above the other preferences. */
@@ -21,19 +21,7 @@ function TextSettings() {
   const all = { zh: useTextSetting('zh'), py: useTextSetting('py'), gl: useTextSetting('gl'), en: useTextSetting('en') };
   const { font, setFont, size, setSize } = all[part];
   const label = PARTS.find((p) => p.key === part)!.label;
-  const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
-  const [attempt, setAttempt] = useState(0);
   const changed = PARTS.some(({ key }) => all[key].font !== 'standard' || all[key].size !== SIZE.default);
-
-  useEffect(() => {
-    let gone = false;
-    const slow = setTimeout(() => { if (!gone) setState('loading'); }, 150);
-    loadFont(part, font).then(() => 'ready' as const, () => 'failed' as const).then((end) => {
-      clearTimeout(slow);
-      if (!gone) setState(end);
-    });
-    return () => { gone = true; clearTimeout(slow); };
-  }, [part, font, attempt]);
 
   const step = (by: number) => setSize(Math.min(SIZE.max, Math.max(SIZE.min, size + by * SIZE.step)));
   return (
@@ -50,10 +38,6 @@ function TextSettings() {
           <button key={f.value} type="button" aria-pressed={f.value === font} onClick={() => setFont(f.value)} className={`min-h-11 rounded-sm px-2 text-[0.85rem] ${f.value === font ? 'border-2 border-accent bg-accent-soft font-bold text-accent-deep' : 'border border-line bg-transparent font-medium text-ink'}`}>{f.label}</button>
         ))}
       </div>
-      <p role="status" className="m-0 empty:hidden mt-2 text-sm text-muted">
-        {state === 'loading' ? 'Loading this font…' : state === 'failed' ? 'This font needs a connection the first time. ' : ''}
-        {state === 'failed' && <button type="button" className="min-h-11 border-0 bg-transparent p-0 font-bold text-accent-deep underline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
-      </p>
       <div role="group" aria-label={`Size of ${label.toLowerCase()}`} className="mt-3 flex items-center gap-2">
         <span className="flex-1 text-sm font-semibold">Size</span>
         <Button aria-label="Smaller" disabled={size <= SIZE.min} onClick={() => step(-1)}><span aria-hidden="true" className="text-sm">A−</span></Button>

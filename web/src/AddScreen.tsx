@@ -19,7 +19,7 @@ interface Draft {
   missing: string[];
 }
 
-export function AddScreen({ editing, onDone, onTyped }: { editing: Sentence | null; onTyped: (text: string) => void; onDone: (write: Sentence | null) => void }) {
+export function AddScreen({ editing, onDone }: { editing: Sentence | null; onDone: (write: Sentence | null) => void }) {
   const [text, setText] = useState(editing ? sentenceText(editing) : '');
   const [drafts, setDrafts] = useState<Draft[]>(editing ? [{ source: sentenceText(editing), words: baseWords(editing.words), en: editing.en, missing: editing.skip ?? [] }] : []);
   const [dict, setDict] = useState<Dict>(new Map());
@@ -33,9 +33,6 @@ export function AddScreen({ editing, onDone, onTyped }: { editing: Sentence | nu
 
   const sources = useMemo(() => splitSentences(text), [text]);
   const tooLong = sources.some((s) => [...s].length > MAX_SENTENCE);
-
-  // New characters may need another part of the chosen font.
-  useEffect(() => { onTyped(text); return () => onTyped(''); }, [text, onTyped]);
 
   useEffect(() => {
     if (!sources.length) { setDrafts([]); setState('idle'); return; }

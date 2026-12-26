@@ -12,7 +12,6 @@ export function About() {
       <p className="m-0">
         Strokes: <a className={link} href="https://github.com/chanind/hanzi-writer-data" target="_blank" rel="noreferrer">hanzi-writer-data</a> from Make Me a Hanzi, made from Arphic fonts (Arphic Public License), drawn with <a className={link} href="https://hanziwriter.org" target="_blank" rel="noreferrer">Hanzi Writer</a> (MIT).
         Words and characters in added sentences: shortened from <a className={link} href="https://cc-cedict.org" target="_blank" rel="noreferrer">CC-CEDICT</a> (<a className={link} href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>).
-        Fonts you can choose: LXGW WenKai, Noto Serif SC, Xiaolai, Ma Shan Zheng, ZCOOL KuaiLe, Andika, Literata, Baloo 2 and Mali (SIL Open Font License).
         <a className={`${link} ml-1`} href="/licences.txt" target="_blank" rel="noreferrer">Licences</a>
       </p>
       <p className="m-0">Free on <a className={link} href="https://freeappstore.online/apps/hanxie" target="_blank" rel="noreferrer">FreeAppStore</a>.</p>

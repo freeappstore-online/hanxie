@@ -26,7 +26,6 @@ export { fas };
 export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
   const [editing, setEditing] = useState<Sentence | null>(null);
-  const [typed, setTyped] = useState('');
   const preferences = useSettingDefinitions();
   const settings = useMemo(() => [...preferences, ...TEXT_SETTINGS], [preferences]);
   // Where the cross in Settings goes back to.
@@ -50,7 +49,7 @@ export default function App() {
   return (
     <>
       <Shell app={fas} appName="Hanxie" nav={NAV} navPlacement="top" renderNav={(nav) => <TopNav {...nav} />} headerAppearance={false} onNavigate={open} settings={settings} profileHref="/settings" headerActions={path === '/settings' && <CloseSettings href={before.current} onClose={open} />}>
-        <TextStyle typed={typed} />
+        <TextStyle />
         {path === '/settings' ? (
           <SettingsScreen settings={preferences} />
         ) : path === '/sentences' ? (
@@ -58,7 +57,7 @@ export default function App() {
         ) : path === '/history' ? (
           <HistoryScreen onWrite={write} onStart={() => open('/')} />
         ) : path === '/add' ? (
-          <AddScreen key={editing?.id ?? 'new'} editing={editing} onTyped={setTyped} onDone={(s) => (s ? write(s) : open('/sentences'))} />
+          <AddScreen key={editing?.id ?? 'new'} editing={editing} onDone={(s) => (s ? write(s) : open('/sentences'))} />
         ) : (
           <WriteScreen onHistory={() => open('/history')} onAdd={() => open('/add')} />
         )}
